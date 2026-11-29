@@ -34,3 +34,21 @@ Write entries during the build, not retrospectively. Add one entry after each me
 - **Checks performed:** `node --check public/app.js` passed. Not opened in a browser: theme switching, persistence on reload, phone layout and reduced-motion behavior are untested.
 - **Result:** Partial (styling written, visual check pending)
 - **Decision or lesson:** Urgency badge classes (critical, high, moderate, low) exist in CSS but nothing applies them yet. The stub agent returns `"medium"`, which needs mapping to Moderate when the badge is wired up.
+
+### 2026-11-29 — Agent F01-F03 (assessment, urgency, action plan)
+- **Goal:** Structured agent response with Critical/High/Moderate/Low urgency and a do/next/prepare/avoid plan, with safety pre-check, AI adapter, and rule-based fallback.
+- **What I asked Kiro to do:** Write `specs/survival-guardian-agent/` (requirements, design, 3 tasks) from `docs/specs.md`, then implement them and test with sample inputs.
+- **Kiro feature used:** Spec files + Agent (Autopilot).
+- **What changed:** New `server/precheck.js`, `server/ai.js` (provider-neutral, env-configured, built-in fetch), `server/fallback.js`; rewrote `server/agent.js`; `public/app.js`, `index.html`, `styles.css` render badge, reason, origin note and plan sections with loading and error states; `.env.example` lists AI_* names.
+- **Checks performed:** Ran the server on port 3456 (3000 is taken). Via `/api/chat`: not breathing, severe bleeding, fire, drowning gave Critical from the pre-check. Earthquake, snakebite, flood gave High; no water gave Moderate; preparedness gave Low; zombie outbreak (Apocalypse) gave High, all from the fallback. Empty message returned HTTP 400. Against a local mock AI endpoint: valid JSON (fenced, lowercase urgency) was accepted as `origin: ai` and invented sources were dropped; junk output and HTTP 500 fell back; pre-check still won when the AI was failing. Not tested: a real AI provider, and the UI in a browser (only `node --check`).
+- **Result:** Partial (server verified, UI rendering unverified)
+- **Decision or lesson:** `sources` stays empty until the knowledge base exists. Fallback and pre-check output is labelled in the UI so it is never presented as an AI assessment. Pre-check is keyword-only and has no negation handling or self-harm coverage.
+
+### 2026-11-29 — Inventory Manager (F04)
+- **Goal:** Add, view and remove inventory items (name, quantity) in localStorage, sent with every chat request.
+- **What I asked Kiro to do:** Write `specs/survival-guardian-inventory/` (requirements, design, 2 tasks) and implement it with empty state and invalid-input handling.
+- **Kiro feature used:** Spec files + Agent (Autopilot).
+- **What changed:** New `public/inventory.js` (logic) and `server/inventory.js` (server-side sanitising, max 50 items). `server/index.js` sanitises inventory. `public/app.js`, `index.html`, `styles.css`: inventory form, list, remove buttons, empty state, inline errors; chat sends inventory.
+- **Checks performed:** 27 Node logic checks passed. 23 headless Edge checks against the running app passed: empty state, blank/zero/decimal/too-long input rejected and not saved, duplicate names merge, persists and removal persists after reload, HTML in names shown as text, inventory reached the agent (mock AI echoed it), empty inventory sent as "none recorded", corrupt storage shows empty state, no overflow at 375px, no JS errors.
+- **Result:** Pass
+- **Decision or lesson:** Edit and categories from Feature 5 are not built yet. The rule-based fallback does not use inventory; only the AI prompt does.

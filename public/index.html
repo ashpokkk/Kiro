@@ -34,18 +34,31 @@
       <section class="panel" id="urgency-panel">
         <h2>Urgency</h2>
         <div id="urgency-badge" class="badge badge-none">No assessment yet</div>
+        <p id="urgency-reason" class="panel-note"></p>
+        <p id="origin-note" class="panel-note"></p>
+        <p class="panel-note">Guidance only, not a medical diagnosis.</p>
       </section>
-      <section class="panel" id="plan-panel">
+      <section class="panel" id="plan-panel" aria-live="polite">
         <h2>Action plan</h2>
-        <div id="plan-content"><p class="placeholder">Placeholder: do / avoid steps will appear here.</p></div>
+        <div id="plan-content"><p class="placeholder">Submit a situation to get a prioritized plan.</p></div>
       </section>
       <section class="panel" id="inventory-panel">
         <h2>Inventory</h2>
-        <div id="inventory-content"><p class="placeholder">Placeholder: your supplies will appear here.</p></div>
+        <form id="inventory-form" class="inventory-form" novalidate>
+          <label class="sr-only" for="inv-name">Item name</label>
+          <input id="inv-name" type="text" maxlength="60" placeholder="Item (e.g. water bottles)" autocomplete="off" />
+          <label class="sr-only" for="inv-qty">Quantity</label>
+          <input id="inv-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" />
+          <button type="submit">Add</button>
+        </form>
+        <p id="inventory-error" class="error-text" role="alert"></p>
+        <p id="inventory-note" class="panel-note"></p>
+        <div id="inventory-content" aria-live="polite"></div>
       </section>
     </aside>
   </main>
 
+  <script src="inventory.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

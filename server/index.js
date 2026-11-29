@@ -1,6 +1,7 @@
 const path = require("path");
 const express = require("express");
 const { runAgent } = require("./agent");
+const { sanitizeInventory } = require("./inventory");
 
 const MODES = ["general", "apocalypse"];
 const MAX_MESSAGE_LENGTH = 2000;
@@ -26,7 +27,7 @@ app.post("/api/chat", async (req, res) => {
     const result = await runAgent({
       message: message.trim(),
       mode,
-      inventory: Array.isArray(inventory) ? inventory : [],
+      inventory: sanitizeInventory(inventory),
     });
     res.json(result);
   } catch (err) {

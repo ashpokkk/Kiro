@@ -263,6 +263,59 @@ body.theme-outbreak .chat-form button { box-shadow: 0 0 8px rgba(125, 255, 58, 0
 .badge-moderate { background: #ffd21f; color: #1b1f23; }
 .badge-low      { background: #3dbb4a; color: #0a1a0c; }
 
+/* ---------- Result panels ---------- */
+.panel-note { margin: 6px 0 0; font-size: 0.82rem; color: var(--text-muted); }
+.error-text { margin: 0; color: #ff8c8c; }
+.plan-section { margin-bottom: 10px; }
+.plan-section h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+.plan-do h3 { color: var(--accent); }
+.plan-avoid h3 { color: #ff8c8c; }
+.plan-section ol { margin: 0; padding-left: 1.2rem; }
+.plan-section li { margin-bottom: 3px; overflow-wrap: anywhere; }
+
+/* ---------- Inventory ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.inventory-form { display: flex; gap: 6px; margin-bottom: 6px; }
+.inventory-form input {
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+}
+.inventory-form input[type="text"] { flex: 1; }
+.inventory-form input[type="number"] { width: 5.5rem; }
+.inventory-form button, .inv-remove {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+.inv-remove { background: transparent; color: var(--text); min-height: 32px; padding: 2px 8px; font-weight: 400; }
+.inventory-form button:hover, .inv-remove:hover { filter: brightness(1.15); }
+.inv-remove:hover { border-color: var(--accent-2); }
+.inventory-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.inventory-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--panel-border); }
+.inventory-list .inv-name { flex: 1; overflow-wrap: anywhere; }
+.inventory-list .inv-qty { font-family: var(--font-mono); color: var(--accent); }
+#inventory-error:empty, #inventory-note:empty { display: none; }
+
 /* ---------- Phone layout ---------- */
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; padding: 12px; }
