@@ -1,0 +1,23 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies / build output
+node_modules/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+dist/
+build/
+.next/
+coverage/
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Survival Guardian</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-field-ops">
+  <header class="topbar">
+    <h1 class="title"><span class="biohazard" aria-hidden="true">&#9763;&#xFE0E;</span><span class="title-text">Survival Guardian</span></h1>
+    <div class="mode-toggle" role="group" aria-label="Mode">
+      <button type="button" id="mode-general" class="active" aria-pressed="true">General Survival</button>
+      <button type="button" id="mode-apocalypse" aria-pressed="false">Apocalypse</button>
+    </div>
+  </header>
+
+  <p class="disclaimer">
+    Urgency levels are guidance, not medical diagnoses. In a real emergency, contact your local emergency services.
+  </p>
+
+  <main class="layout">
+    <section class="chat" aria-label="Chat">
+      <div id="messages" class="messages" aria-live="polite">
+        <p class="empty" id="empty-state">Describe your situation to get started.</p>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="2000" placeholder="Describe your situation..." autocomplete="off" required />
+        <button type="submit" id="send-btn">Send</button>
+      </form>
+    </section>
+
+    <aside class="panels">
+      <section class="panel" id="urgency-panel">
+        <h2>Urgency</h2>
+        <div id="urgency-badge" class="badge badge-none">No assessment yet</div>
+      </section>
+      <section class="panel" id="plan-panel">
+        <h2>Action plan</h2>
+        <div id="plan-content"><p class="placeholder">Placeholder: do / avoid steps will appear here.</p></div>
+      </section>
+      <section class="panel" id="inventory-panel">
+        <h2>Inventory</h2>
+        <div id="inventory-content"><p class="placeholder">Placeholder: your supplies will appear here.</p></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
