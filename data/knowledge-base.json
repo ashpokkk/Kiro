@@ -1,0 +1,171 @@
+{
+  "lastChecked": "2026-12-01",
+  "note": "Short summaries of public guidance. Each entry cites the sources it is based on. This is not medical advice and does not replace local emergency services.",
+  "topics": [
+    {
+      "id": "earthquakes",
+      "group": "Disasters",
+      "title": "Earthquakes",
+      "keywords": ["earthquake", "quake", "tremor", "aftershock", "shaking"],
+      "summary": "Strong shaking can throw objects around and damage buildings. The main protective action is to drop, cover, and hold on until the shaking stops.",
+      "guidance": [
+        "If you are inside, drop to your hands and knees, cover your head and neck with your arms, and hold on to sturdy furniture until the shaking stops.",
+        "Crawl only if you can reach better cover without going through an area with more debris.",
+        "If you are outside, stay there. Move to an open area away from buildings, trees, streetlights, and power lines, then drop and cover until the shaking stops.",
+        "Prepare ahead: keep a supply kit with food and water for several days, a flashlight, a whistle, extra batteries, and charging devices, and agree on a meeting place and an out-of-state contact."
+      ],
+      "warnings": [
+        "Official local alerts and instructions come first. Follow them when they differ from this summary.",
+        "Standard homeowner's insurance does not cover earthquake damage, so check your own policy."
+      ],
+      "sources": [
+        { "title": "Earthquakes", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/earthquakes" }
+      ]
+    },
+    {
+      "id": "floods",
+      "group": "Disasters",
+      "title": "Floods",
+      "keywords": ["flood", "flooding", "flooded", "rising water", "flash flood"],
+      "summary": "Floodwater can be deeper and faster than it looks. Most flood deaths come from walking or driving into it.",
+      "guidance": [
+        "Do not walk, swim, or drive through floodwaters. Turn around, don't drown.",
+        "Follow official evacuation alerts and move to higher ground if water is rising.",
+        "Never drive around barriers that block a flooded road. The road may have collapsed under the water."
+      ],
+      "warnings": [
+        "You cannot tell how deep floodwater is by looking at it.",
+        "The National Weather Service states that 6 inches of fast-moving water can knock over an adult and 12 inches can carry away most cars."
+      ],
+      "sources": [
+        { "title": "Floods", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/floods" },
+        { "title": "Turn Around Don't Drown", "org": "National Weather Service", "url": "https://www.weather.gov/safety/flood-turn-around-dont-drown" }
+      ]
+    },
+    {
+      "id": "severe-bleeding",
+      "group": "First aid",
+      "title": "Severe bleeding",
+      "keywords": ["bleed", "blood", "wound", "hemorrhage", "haemorrhage"],
+      "summary": "Heavy bleeding can cause death within minutes. Call for help and press on the wound.",
+      "guidance": [
+        "Make sure the scene is safe, then call your local emergency number.",
+        "Cover the wound with sterile gauze or a clean cloth and press firmly with your hand.",
+        "For a wound on an arm or leg that keeps bleeding, trained responders pack the wound and apply a tourniquet. Learn these skills in a certified Stop the Bleed course."
+      ],
+      "warnings": [
+        "Do not press on an eye injury or on an object stuck in the wound.",
+        "Do not press on a head wound if you suspect a skull fracture.",
+        "Tourniquets are for trained use. Do not improvise this step without training."
+      ],
+      "sources": [
+        { "title": "ACS Stop the Bleed", "org": "American College of Surgeons", "url": "https://www.stopthebleed.org/" },
+        { "title": "Severe bleeding: First aid", "org": "Mayo Clinic", "url": "https://www.mayoclinic.org/first-aid/first-aid-severe-bleeding/basics/art-20056661" }
+      ]
+    },
+    {
+      "id": "snakebites",
+      "group": "First aid",
+      "title": "Snakebites",
+      "keywords": ["snake", "snakebite", "bitten by", "venom"],
+      "summary": "A venomous snakebite needs urgent medical care. Prompt care reduces the risk of dying.",
+      "guidance": [
+        "Call your local emergency number right away. Do not spend time looking for or trying to catch the snake.",
+        "Keep the bitten area still and keep the person calm. Do not let them walk unless it is absolutely necessary.",
+        "Wash the wound with soap and water and cover it with a clean, dry dressing.",
+        "Keep the person from getting cold or overheated, and watch their breathing and responsiveness."
+      ],
+      "warnings": [
+        "The WHO says wound incision, excision, suction, and traditional treatments should be avoided.",
+        "The WHO says tourniquet use for snakebite should be discouraged.",
+        "Venom can cause paralysis that stops breathing, so medical attention is critical."
+      ],
+      "sources": [
+        { "title": "Snakebite", "org": "World Health Organization", "url": "https://www.who.int/health-topics/snakebite" },
+        { "title": "Venomous snake bites: first aid", "org": "American Red Cross", "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/venomous-snake-bites" }
+      ]
+    },
+    {
+      "id": "water-safety",
+      "group": "Water and food",
+      "title": "Water safety",
+      "keywords": ["water", "thirst", "dehydrat", "boil", "drinking"],
+      "summary": "During an emergency, tap, well, or surface water may be unsafe to drink until it is treated.",
+      "guidance": [
+        "Use bottled water if you have it.",
+        "If you do not, bring clear water to a rolling boil for at least 1 minute (3 minutes at elevations above 6,500 feet or about 2,000 m), then let it cool before use.",
+        "If you cannot boil water, the CDC describes disinfecting it with unscented household liquid chlorine bleach. Follow the CDC instructions for the exact amount and wait time.",
+        "Store emergency water ahead of time. Ready.gov suggests one gallon per person per day for at least three days, for drinking and sanitation."
+      ],
+      "warnings": [
+        "Follow local boil-water advisories and instructions from your local authorities.",
+        "Use only plain, unscented bleach for disinfecting. Do not use scented or color-safe bleach."
+      ],
+      "sources": [
+        { "title": "Making water safe in an emergency", "org": "CDC", "url": "https://www.cdc.gov/water-emergency/safety/" },
+        { "title": "Build a kit", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/kit" }
+      ]
+    },
+    {
+      "id": "food-safety",
+      "group": "Water and food",
+      "title": "Food safety",
+      "keywords": ["food", "fridge", "refrigerator", "freezer", "spoiled", "perishable", "power outage", "power cut"],
+      "summary": "When the power goes out, perishable food can become unsafe to eat.",
+      "guidance": [
+        "Keep refrigerator and freezer doors closed as much as possible.",
+        "An unopened refrigerator keeps food safely cold for about 4 hours. A full freezer holds its temperature for about 48 hours, or 24 hours if it is half full, as long as the door stays closed.",
+        "Keep refrigerated food at 40 degrees F (4 degrees C) or below. If the power is off longer than 4 hours, move food to a cooler with ice or frozen gel packs."
+      ],
+      "warnings": [
+        "Discard refrigerated perishable food such as meat, poultry, fish, eggs, and leftovers after 4 hours without power.",
+        "When in doubt, throw it out."
+      ],
+      "sources": [
+        { "title": "Keeping food safe during an emergency", "org": "USDA Food Safety and Inspection Service", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/keeping-food-safe-during" },
+        { "title": "Food safety during power outage", "org": "FoodSafety.gov", "url": "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage" }
+      ]
+    },
+    {
+      "id": "emergency-preparedness",
+      "group": "Preparedness",
+      "title": "Basic emergency preparedness",
+      "keywords": ["prepare", "preparedness", "emergency kit", "supply kit", "go bag", "bug out", "get ready"],
+      "summary": "Ready.gov frames preparedness as three steps: get a supply kit, make a plan, and stay informed about the emergencies that could affect you.",
+      "guidance": [
+        "Keep water (one gallon per person per day for at least three days) and non-perishable food for several days.",
+        "Add a flashlight, a first-aid kit, a whistle to signal for help, extra batteries, and phone chargers.",
+        "Make a plan: choose a place to meet if you get separated and an out-of-area contact everyone can call.",
+        "Consider each person's needs, including medication, and the needs of pets."
+      ],
+      "warnings": [
+        "Plan to look after yourself for at least three days. Help can take longer to reach remote or hard-to-reach areas.",
+        "Your own needs may differ from the basic list. Adjust it for your household."
+      ],
+      "sources": [
+        { "title": "Build a kit", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/kit" },
+        { "title": "Make a plan", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/plan" }
+      ]
+    },
+    {
+      "id": "shelter-safety",
+      "group": "Preparedness",
+      "title": "Shelter and personal safety",
+      "keywords": ["shelter", "evacuat", "stay indoors", "safe room", "stay home", "lockdown"],
+      "summary": "In many emergencies you may be told to shelter in place or to go to a shelter. Stay informed and follow the instructions of local authorities.",
+      "guidance": [
+        "Pay attention to local media and official alerts for news and instructions.",
+        "To shelter in place: bring your family and pets inside, lock doors, close windows and air vents, and turn off fans, air conditioning, and forced-air heating.",
+        "Go into an interior room with few windows if possible, and take your emergency supply kit.",
+        "If you go to a mass care shelter, take your own emergency supply kit. Many public shelters do not allow pets other than service animals, so plan for them ahead of time."
+      ],
+      "warnings": [
+        "Authorities may not be able to say right away what is happening. Check for updates and keep following official instructions.",
+        "Sealing a room with plastic sheeting is a temporary measure that needs materials prepared in advance."
+      ],
+      "sources": [
+        { "title": "Shelter", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/shelter" }
+      ]
+    }
+  ]
+}

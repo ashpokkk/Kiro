@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>Survival Guardian</title>
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="theme-general.css" />
+  <link rel="stylesheet" href="theme-outbreak.css" />
+</head>
+<body class="theme-field-ops">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 20 L18 44 M24 20 L30 44 M20 34 H28 M21 28 H27" />
+            <rect x="20" y="12" width="8" height="8" rx="1.5" />
+            <path d="M24 12 V6" />
+            <path d="M13 8 L17 11 M35 8 L31 11 M10 15 L16 16 M38 15 L32 16" />
+          </g>
+        </svg>
+        <span class="biohazard" aria-hidden="true">&#9763;&#xFE0E;</span>
+        <div class="brand-text">
+          <h1 class="title"><span class="title-text" data-text="Survival Guardian">Survival Guardian</span></h1>
+          <p class="tagline" data-t-general="Emergency guidance dashboard" data-t-apocalypse="Outbreak protocol // fiction">Emergency guidance dashboard</p>
+        </div>
+      </div>
+      <div class="mode-toggle" role="group" aria-label="Mode">
+        <button type="button" id="mode-general" class="active" aria-pressed="true">General Survival</button>
+        <button type="button" id="mode-apocalypse" aria-pressed="false">Apocalypse</button>
+      </div>
+    </header>
+
+    <p class="disclaimer">
+      Urgency levels are guidance, not medical diagnoses. In a real emergency, contact your local emergency services.
+    </p>
+
+    <div id="fiction-banner" class="fiction-banner" role="status" hidden>
+      <span><strong>FICTIONAL SCENARIO.</strong> Apocalypse Mode is a game-style simulation. Its threats are not real and this is not real-world emergency guidance. Your Apocalypse chat is kept separate from your General chat. If something real is happening, contact local emergency services.</span>
+      <button type="button" id="exit-apocalypse">Exit Apocalypse Mode</button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" class="tab" id="tab-assess" data-tab="assess" aria-selected="true" aria-controls="view-assess">
+        <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 L21 19 H3 Z M12 10 V14 M12 17 V17.2"/></svg>
+        <span class="tab-label" data-t-general="Assess" data-t-apocalypse="Recon">Assess</span>
+      </button>
+      <button type="button" role="tab" class="tab" id="tab-inventory" data-tab="inventory" aria-selected="false" aria-controls="view-inventory" tabindex="-1">
+        <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7 L12 3 L21 7 V17 L12 21 L3 17 Z M3 7 L12 11 L21 7 M12 11 V21"/></svg>
+        <span class="tab-label" data-t-general="Inventory" data-t-apocalypse="Supplies">Inventory</span>
+      </button>
+      <button type="button" role="tab" class="tab" id="tab-knowledge" data-tab="knowledge" aria-selected="false" aria-controls="view-knowledge" tabindex="-1">
+        <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 4.5 A1.5 1.5 0 0 1 5.5 3 H19 V17 H5.5 A1.5 1.5 0 0 0 4 18.5 Z M4 18.5 A1.5 1.5 0 0 0 5.5 20 H19 V17 M9 7 H15"/></svg>
+        <span class="tab-label" data-t-general="Knowledge" data-t-apocalypse="Intel">Knowledge</span>
+      </button>
+    </nav>
+
+    <main id="main" class="main">
+      <!-- ============ Assess ============ -->
+      <section id="view-assess" class="view" role="tabpanel" aria-labelledby="tab-assess">
+        <div class="stats">
+          <article class="card stat stat-gauge" id="urgency-panel">
+            <h2 class="card-title" data-t-general="Urgency" data-t-apocalypse="Threat level">Urgency</h2>
+            <div id="urgency-gauge" class="gauge"></div>
+            <div id="urgency-badge" class="badge badge-none">No assessment yet</div>
+            <p id="urgency-reason" class="panel-note"></p>
+            <p id="origin-note" class="panel-note"></p>
+            <p class="panel-note">Guidance only, not a medical diagnosis.</p>
+          </article>
+          <article class="card stat" id="stat-inventory-card">
+            <h2 class="stat-label" data-t-general="Inventory" data-t-apocalypse="Supplies">Inventory</h2>
+            <p class="stat-value" id="stat-items">0</p>
+            <p class="stat-sub" id="stat-categories">0 of 9 categories</p>
+          </article>
+          <article class="card stat">
+            <h2 class="stat-label" data-t-general="Session" data-t-apocalypse="Comms">Session</h2>
+            <p class="stat-value" id="stat-session">0</p>
+            <p class="stat-sub">messages in this chat</p>
+          </article>
+          <article class="card stat">
+            <h2 class="stat-label" data-t-general="Source" data-t-apocalypse="Signal">Source</h2>
+            <p class="stat-value stat-text" id="stat-origin">None yet</p>
+            <p class="stat-sub">of the last reply</p>
+          </article>
+        </div>
+
+        <div class="assess-grid">
+          <section class="card chat" aria-labelledby="chat-title">
+            <h2 class="card-title" id="chat-title" data-t-general="Chat" data-t-apocalypse="Comms log // apocalypse">Chat</h2>
+            <div id="messages" class="messages" aria-live="polite">
+              <p class="empty" id="empty-state">Describe your situation to get started.</p>
+            </div>
+            <div id="quick" class="quick">
+              <h3 id="quick-title" class="quick-title"></h3>
+              <ul id="quick-list" class="quick-list"></ul>
+            </div>
+            <form id="chat-form" class="chat-form">
+              <label class="sr-only" for="chat-input">Your message</label>
+              <input id="chat-input" type="text" maxlength="2000" placeholder="Describe your situation..." autocomplete="off" required />
+              <button type="submit" id="send-btn">Assess</button>
+            </form>
+          </section>
+
+          <div class="results">
+            <section class="card" id="situation-panel" aria-live="polite">
+              <h2 class="card-title" data-t-general="Situation" data-t-apocalypse="Situation report">Situation</h2>
+              <p id="session-info" class="panel-note">No session yet.</p>
+              <div id="situation-content"><p class="placeholder">Your situation summary, threats, and open questions appear here.</p></div>
+              <button type="button" id="new-session-btn" class="secondary-btn" disabled>New session</button>
+            </section>
+            <section class="card" id="plan-panel" aria-live="polite">
+              <h2 class="card-title" data-t-general="Action plan" data-t-apocalypse="Survival protocol">Action plan</h2>
+              <div id="plan-content"><p class="placeholder">Submit a situation to get a prioritized plan.</p></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Inventory ============ -->
+      <section id="view-inventory" class="view" role="tabpanel" aria-labelledby="tab-inventory" hidden>
+        <section class="card inventory-card" id="inventory-panel">
+          <h2 class="card-title" data-t-general="Inventory" data-t-apocalypse="Supply depot">Inventory</h2>
+          <p class="panel-note">Used in Apocalypse Mode only. General Survival does not send it, to save tokens.</p>
+          <form id="inventory-form" class="inventory-form" novalidate>
+            <label class="sr-only" for="inv-name">Item name</label>
+            <input id="inv-name" type="text" maxlength="60" placeholder="Item (e.g. water bottles)" autocomplete="off" />
+            <label class="sr-only" for="inv-qty">Quantity</label>
+            <input id="inv-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" />
+            <label class="sr-only" for="inv-category">Category</label>
+            <select id="inv-category"></select>
+            <button type="submit">Add</button>
+          </form>
+          <p id="inventory-error" class="error-text" role="alert"></p>
+          <p id="inventory-note" class="panel-note"></p>
+          <div id="inventory-content" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <!-- ============ Knowledge base ============ -->
+      <section id="view-knowledge" class="view" role="tabpanel" aria-labelledby="tab-knowledge" hidden>
+        <section class="card kb" aria-labelledby="kb-heading">
+          <h2 class="card-title" id="kb-heading" data-t-general="Survival guide" data-t-apocalypse="Field intel">Survival guide</h2>
+          <p id="kb-note" class="panel-note"></p>
+          <label class="sr-only" for="kb-search">Search topics</label>
+          <input id="kb-search" class="kb-search" type="search" placeholder="Search (snake, water, flood...)" autocomplete="off" />
+          <div id="kb-chips" class="chips" role="group" aria-label="Filter by group"></div>
+          <p id="kb-status" class="panel-note" role="status"></p>
+          <div class="kb-body">
+            <ul id="kb-list" class="kb-list" aria-label="Topics"></ul>
+            <article id="kb-entry" class="kb-entry" aria-live="polite"></article>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="dom.js"></script>
+  <script src="gauge.js"></script>
+  <script src="tabs.js"></script>
+  <script src="inventory.js"></script>
+  <script src="inventory-ui.js"></script>
+  <script src="app.js"></script>
+  <script src="knowledge-ui.js"></script>
+</body>
+</html>

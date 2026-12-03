@@ -1,0 +1,141 @@
+/* General Survival: calm dark app. Rounded cards, gauge dashboard, colored alert cards,
+   left rail on desktop and a bottom tab bar on phones. */
+
+body.theme-field-ops {
+  --bg: #0a0a0b;
+  --bg-2: #111113;
+  --card: #161618;
+  --card-2: #1e1e21;
+  --border: #2a2a2e;
+  --border-strong: #3d3d43;
+  --text: #f4f4f5;
+  --muted: #a0a0a8;
+  --accent: #ff9f1a;
+  --accent-contrast: #101010;
+  --tab-active: #ffffff;
+  --link: #6cb8ff;
+  --focus: #6cb8ff;
+  --danger: #ff453a;
+  --danger-text: #ff9a92;
+  --warn: #ffd60a;
+  --info: #0a84ff;
+  --input-bg: #0f0f11;
+  --user-bubble: #2a2a30;
+  --agent-bubble: #1e1e21;
+  --error-bg: #3a1614;
+  --chip-active-bg: #ffffff;
+  --chip-active-text: #101010;
+  --g0: #30d158;
+  --g1: #ffd60a;
+  --g2: #ff9f0a;
+  --g3: #ff453a;
+  --needle: #ffffff;
+  --font-head: var(--font-body);
+}
+
+body.theme-field-ops .topbar { padding-top: 18px; }
+body.theme-field-ops .title { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.14em; }
+body.theme-field-ops .title-text { color: var(--text); }
+body.theme-field-ops .brand-mark { width: 46px; height: 46px; color: var(--accent); }
+
+/* Mode switch: white pill, like the white buttons in the app screens. */
+body.theme-field-ops .mode-toggle { padding: 3px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--card); }
+body.theme-field-ops .mode-toggle button { border: 0; border-radius: 999px !important; background: transparent; color: var(--muted); }
+body.theme-field-ops .mode-toggle button:hover:not(.active) { color: var(--text); background: transparent; }
+body.theme-field-ops .mode-toggle button.active { background: #ffffff; color: #101010; }
+
+body.theme-field-ops .card-title { font-size: 1.15rem; font-weight: 700; }
+body.theme-field-ops .stat-gauge .card-title { font-size: 0.95rem; color: var(--muted); font-weight: 600; }
+body.theme-field-ops .stat-value { font-weight: 800; }
+body.theme-field-ops .card { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset; }
+
+/* Primary buttons are white, as in the app screens. */
+body.theme-field-ops .chat-form button,
+body.theme-field-ops .inventory-form button,
+body.theme-field-ops .inv-save {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #101010;
+  border-radius: 999px;
+}
+body.theme-field-ops .chat-form input,
+body.theme-field-ops .inventory-form input,
+body.theme-field-ops .inventory-form select { border-radius: 999px; padding-left: 16px; }
+body.theme-field-ops .secondary-btn { border-radius: 999px; }
+
+/* "What's happening?" rows */
+body.theme-field-ops .qp { border-radius: 12px; background: var(--card-2); border-color: var(--border); }
+body.theme-field-ops .qp-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #26262b;
+  font-size: 1.25rem;
+}
+body.theme-field-ops .qp:hover { border-color: var(--border-strong); background: #26262b; }
+body.theme-field-ops .qp-chip { color: var(--text); }
+
+/* Alert-style result cards */
+body.theme-field-ops .plan-section { background: #1b1b1e; border-radius: 12px; border-left-width: 4px; }
+body.theme-field-ops .plan-section h3,
+body.theme-field-ops .plan-section h4 { letter-spacing: 0.04em; }
+
+body.theme-field-ops .msg { border-radius: 16px; }
+body.theme-field-ops .msg.user { border-bottom-right-radius: 4px; }
+body.theme-field-ops .msg.agent { border-bottom-left-radius: 4px; }
+
+/* Survival-guide list */
+body.theme-field-ops .kb-topic { border-radius: 12px; }
+body.theme-field-ops .kb-topic.active { background: #26262b; }
+body.theme-field-ops .chip { color: var(--text); }
+body.theme-field-ops .chip.active { color: var(--chip-active-text); }
+body.theme-field-ops .kb-title { color: var(--text); font-size: 1.4rem; }
+
+/* ---------- Navigation: left rail (desktop) ---------- */
+@media (min-width: 901px) {
+  body.theme-field-ops .app-shell {
+    grid-template-columns: 108px minmax(0, 1fr);
+    grid-template-areas:
+      "tabs top"
+      "tabs notice"
+      "tabs banner"
+      "tabs main";
+    grid-template-rows: auto auto auto 1fr;
+  }
+  body.theme-field-ops .tabs {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 24px 10px;
+    background: var(--bg-2);
+    border-right: 1px solid var(--border);
+  }
+  body.theme-field-ops .tab { flex: none; border-radius: 12px; min-height: 68px; font-size: 0.78rem; }
+  body.theme-field-ops .tab[aria-selected="true"] { background: #232327; }
+  body.theme-field-ops .tab-icon { width: 26px; height: 26px; }
+  body.theme-field-ops .main { margin: 0; max-width: none; }
+}
+
+/* ---------- Navigation: bottom bar (phones, tablets) ---------- */
+@media (max-width: 900px) {
+  body.theme-field-ops .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(17, 17, 19, 0.94);
+    border-top: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  body.theme-field-ops .tab { min-height: 62px; }
+  body.theme-field-ops .tab[aria-selected="true"] .tab-icon { color: var(--accent); }
+}

@@ -1,0 +1,545 @@
+// Chat, per-mode sessions and result panels. Inventory, knowledge base, gauge and tabs
+// have their own scripts.
+//
+// Each mode (General, Apocalypse) has its own session: chat messages, history sent to the
+// agent, last result. Switching mode switches session and never clears the other one.
+// The page is drawn from the current session by renderSession().
+(function () {
+  const { el } = window.SGDom;
+
+  const messagesEl = document.getElementById("messages");
+  const emptyEl = document.getElementById("empty-state");
+  const form = document.getElementById("chat-form");
+  const input = document.getElementById("chat-input");
+  const sendBtn = document.getElementById("send-btn");
+  const newSessionBtn = document.getElementById("new-session-btn");
+  const sessionInfoEl = document.getElementById("session-info");
+  const situationEl = document.getElementById("situation-content");
+  const bannerEl = document.getElementById("fiction-banner");
+  const exitFictionBtn = document.getElementById("exit-apocalypse");
+  const quickTitleEl = document.getElementById("quick-title");
+  const quickListEl = document.getElementById("quick-list");
+  const badgeEl = document.getElementById("urgency-badge");
+  const reasonEl = document.getElementById("urgency-reason");
+  const originEl = document.getElementById("origin-note");
+  const planEl = document.getElementById("plan-content");
+  const modeButtons = {
+    general: document.getElementById("mode-general"),
+    apocalypse: document.getElementById("mode-apocalypse"),
+  };
+
+  const MODE_KEY = "sg-mode";
+  const SESSION_KEY = (m) => "sg-session-" + m;
+  const THEMES = { general: "theme-field-ops", apocalypse: "theme-outbreak" };
+  const LEVELS = ["Low", "Moderate", "High", "Critical"];
+  const MAX_HISTORY = 30; // matches the server limit
+  const MAX_SAVED_MESSAGES = 40;
+  const MAX_LIST = 8;
+  const MAX_TEXT = 500;
+
+  const EMPTY_TEXT = {
+    general: "Describe your situation to get started.",
+    apocalypse: "Apocalypse Mode is fiction. Describe your scenario to get started.",
+  };
+  const PLACEHOLDER_FIRST = {
+    general: "Describe your situation...",
+    apocalypse: "Describe your fictional scenario...",
+  };
+  const PLACEHOLDER_UPDATE = "Add an update, for example: the exit is blocked...";
+  const ORIGIN_NOTES = {
+    "safety-precheck": "Automatic safety instructions (keyword check). Not an AI assessment.",
+    ai: "AI-generated assessment.",
+    fallback: "Rule-based fallback guidance. Not an AI assessment.",
+  };
+  const ORIGIN_SHORT = { "safety-precheck": "Safety check", ai: "AI", fallback: "Rule-based" };
+  const PLAN_SECTIONS = [
+    ["do", "Do this now"],
+    ["next", "Next steps"],
+    ["prepare", "Prepare"],
+    ["avoid", "Avoid"],
+  ];
+
+  // Tap-to-fill starters: [icon, title, subtitle, text put in the input box].
+  const STARTERS = {
+    general: {
+      title: "What's happening?",
+      items: [
+        ["\uD83C\uDF0D", "Earthquake", "Shaking or a damaged building", "There is an earthquake and I am "],
+        ["\uD83C\uDF0A", "Flood", "Water rising or entering", "There is flooding near my house and "],
+        ["\uD83D\uDC0D", "Snakebite", "Someone was bitten", "Someone was bitten by a snake and "],
+        ["\uD83D\uDCA7", "No clean water", "Running out of drinking water", "I have run out of drinking water and "],
+        ["\uD83E\uDE79", "Injury", "Someone is hurt or trapped", "Someone near me is injured and "],
+        ["\uD83E\uDDED", "Lost or stranded", "No safe way home", "I am lost and "],
+      ],
+    },
+    apocalypse: {
+      title: "Choose a scenario",
+      items: [
+        ["\uD83E\uDDDF", "Outbreak nearby", "Infected creatures close", "There has been a zombie outbreak. I am "],
+        ["\uD83C\uDFE2", "Trapped in a building", "Find exits and a safe room", "I am alone inside an office building and "],
+        ["\uD83E\uDD6B", "Low on supplies", "Food and water running out", "We are running low on food and water and "],
+        ["\uD83C\uDFDA\uFE0F", "Need shelter", "Find somewhere to hide", "I need a shelter. "],
+        ["\uD83D\uDC65", "Other survivors", "Unknown people nearby", "I can hear people outside and "],
+      ],
+    },
+  };
+  // Quick updates once a session has started.
+  const UPDATES = {
+    general: ["The exit is blocked", "I have run out of drinking water", "Someone with me is injured", "I found a first-aid kit", "The danger has passed and we are safe now"],
+    apocalypse: ["The main exit is blocked", "I can hear people outside", "I have run out of drinking water", "Someone with me is injured", "I found a first-aid kit"],
+  };
+
+  // ---------- Cleaning (live replies and saved data are treated the same) ----------
+  const asText = (v) => (typeof v === "string" ? v.trim().slice(0, MAX_TEXT) : "");
+  const asList = (v) => (Array.isArray(v) ? v.map(asText).filter(Boolean).slice(0, MAX_LIST) : []);
+
+  // Returns a well-formed result object or null.
+  function cleanResult(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const urgency = LEVELS.find((l) => l.toLowerCase() === String(raw.urgency || "").toLowerCase());
+    if (!urgency) return null;
+    const plan = raw.plan && typeof raw.plan === "object" ? raw.plan : {};
+    const sources = Array.isArray(raw.sources)
+      ? raw.sources
+          .filter((s) => s && typeof s === "object")
+          .map((s) => ({ id: asText(s.id), topic: asText(s.topic), title: asText(s.title), org: asText(s.org), url: typeof s.url === "string" ? s.url : "" }))
+          .slice(0, 8)
+      : [];
+    return {
+      urgency,
+      urgencyReason: asText(raw.urgencyReason),
+      assessment: asText(raw.assessment),
+      threats: asList(raw.threats),
+      questions: asList(raw.questions),
+      changes: asList(raw.changes),
+      plan: { do: asList(plan.do), next: asList(plan.next), prepare: asList(plan.prepare), avoid: asList(plan.avoid) },
+      sources,
+      origin: asText(raw.origin),
+      mode: raw.mode === "apocalypse" ? "apocalypse" : "general",
+    };
+  }
+
+  // ---------- Sessions ----------
+  const freshSession = () => ({
+    history: [], // [{ role: "user" | "assistant", text }] sent to the agent
+    previousUrgency: null,
+    exchanges: 0,
+    messages: [], // [{ kind: "user" | "agent" | "error", text, pending? }]
+    last: null, // last cleaned result
+    lastError: "",
+    busy: false,
+    draft: "",
+  });
+
+  function getStore() {
+    try { return window.sessionStorage; } catch (_) { return null; }
+  }
+  const store = getStore();
+
+  function restoreSession(mode) {
+    const s = freshSession();
+    if (!store) return s;
+    try {
+      const raw = JSON.parse(store.getItem(SESSION_KEY(mode)) || "null");
+      if (!raw || typeof raw !== "object") return s;
+      if (Array.isArray(raw.history)) {
+        s.history = raw.history
+          .filter((h) => h && (h.role === "user" || h.role === "assistant") && typeof h.text === "string")
+          .map((h) => ({ role: h.role, text: h.text.slice(0, h.role === "user" ? 2000 : 500) }))
+          .slice(-MAX_HISTORY);
+      }
+      s.previousUrgency = LEVELS.includes(raw.previousUrgency) ? raw.previousUrgency : null;
+      s.exchanges = Number.isInteger(raw.exchanges) && raw.exchanges > 0 ? raw.exchanges : 0;
+      if (Array.isArray(raw.messages)) {
+        s.messages = raw.messages
+          .filter((m) => m && ["user", "agent", "error"].includes(m.kind) && typeof m.text === "string")
+          .map((m) => ({ kind: m.kind, text: m.text.slice(0, 4000) }))
+          .slice(-MAX_SAVED_MESSAGES);
+      }
+      s.last = cleanResult(raw.last);
+      s.lastError = asText(raw.lastError);
+    } catch (_) {
+      return freshSession();
+    }
+    return s;
+  }
+
+  function saveSession(mode) {
+    if (!store) return;
+    const s = sessions[mode];
+    try {
+      store.setItem(
+        SESSION_KEY(mode),
+        JSON.stringify({
+          history: s.history,
+          previousUrgency: s.previousUrgency,
+          exchanges: s.exchanges,
+          messages: s.messages.filter((m) => !m.pending).slice(-MAX_SAVED_MESSAGES),
+          last: s.last,
+          lastError: s.lastError,
+        })
+      );
+    } catch (_) { /* storage full or blocked: the session still works in memory */ }
+  }
+
+  function loadMode() {
+    try {
+      return localStorage.getItem(MODE_KEY) === "apocalypse" ? "apocalypse" : "general";
+    } catch (_) {
+      return "general"; // storage unavailable (private mode etc.)
+    }
+  }
+
+  let mode = loadMode();
+  const sessions = { general: restoreSession("general"), apocalypse: restoreSession("apocalypse") };
+  const current = () => sessions[mode];
+
+  // ---------- Mode ----------
+  function applyLabels() {
+    document.querySelectorAll("[data-t-general]").forEach((node) => {
+      node.textContent = mode === "apocalypse" ? node.dataset.tApocalypse : node.dataset.tGeneral;
+    });
+    const title = document.querySelector(".title-text");
+    title.dataset.text = title.textContent;
+  }
+
+  function setTheme() {
+    document.body.classList.remove(THEMES.general, THEMES.apocalypse);
+    document.body.classList.add(THEMES[mode]);
+    try { localStorage.setItem(MODE_KEY, mode); } catch (_) { /* ignore */ }
+    Object.entries(modeButtons).forEach(([key, btn]) => {
+      const active = key === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    bannerEl.hidden = mode !== "apocalypse";
+    // Inventory is an Apocalypse-only feature: hide its tab and stat card in General mode.
+    const invOn = mode === "apocalypse";
+    document.getElementById("tab-inventory").hidden = !invOn;
+    document.getElementById("stat-inventory-card").hidden = !invOn;
+    document.querySelector(".stats").classList.toggle("no-inv", !invOn);
+    if (!invOn && !document.getElementById("view-inventory").hidden) window.SGTabs.show("assess");
+    applyLabels();
+  }
+
+  // Switching mode shows that mode's own chat. Nothing is cleared.
+  function switchMode(next) {
+    if (next === mode) return;
+    sessions[mode].draft = input.value;
+    mode = next;
+    setTheme();
+    input.value = sessions[mode].draft;
+    renderSession();
+  }
+
+  // ---------- Panels ----------
+  function setBadge(urgency) {
+    const level = String(urgency || "").toLowerCase();
+    const known = LEVELS.some((l) => l.toLowerCase() === level);
+    badgeEl.className = "badge " + (known ? "badge-" + level : "badge-none");
+    badgeEl.textContent = known ? level.toUpperCase() : "No assessment yet";
+    window.SGGauge.set(known ? LEVELS.find((l) => l.toLowerCase() === level) : null);
+  }
+
+  function resetPanels() {
+    setBadge(null);
+    reasonEl.textContent = "";
+    originEl.textContent = "";
+    planEl.replaceChildren(el("p", "placeholder", "Submit a situation to get a prioritized plan."));
+    situationEl.replaceChildren(el("p", "placeholder", "Your situation summary, threats, and open questions appear here."));
+  }
+
+  function showPanelsLoading() {
+    setBadge(null);
+    badgeEl.textContent = "Assessing...";
+    reasonEl.textContent = "";
+    originEl.textContent = "";
+    planEl.replaceChildren(el("p", "placeholder", "Preparing your plan..."));
+    situationEl.replaceChildren(el("p", "placeholder", "Assessing your situation..."));
+  }
+
+  function showPanelsError(message) {
+    setBadge(null);
+    badgeEl.textContent = "Unavailable";
+    reasonEl.textContent = "";
+    originEl.textContent = "";
+    planEl.replaceChildren(el("p", "error-text", message));
+    situationEl.replaceChildren(el("p", "error-text", message));
+  }
+
+  function listSection(title, items, className) {
+    const section = el("div", "plan-section " + (className || ""));
+    section.appendChild(el("h3", "", title));
+    const ol = el("ol");
+    items.forEach((item) => ol.appendChild(el("li", "", item)));
+    section.appendChild(ol);
+    return section;
+  }
+
+  // Sources come only from the curated knowledge base. Links are shown only for https URLs.
+  function renderSources(data) {
+    const wrap = el("div", "sources");
+    if (data.sources.length === 0) {
+      wrap.appendChild(
+        el("p", "panel-note", "Sources: no curated knowledge-base source matches this guidance. Contact local emergency services for real emergencies.")
+      );
+      return wrap;
+    }
+    wrap.appendChild(
+      el(
+        "p",
+        "panel-note",
+        data.mode === "apocalypse"
+          ? "Real-world references (these are not about the fictional scenario):"
+          : "Related sources from the knowledge base:"
+      )
+    );
+    const ul = el("ul", "source-list");
+    data.sources.forEach((s) => {
+      const li = el("li");
+      const label = (s.topic ? s.topic + ": " : "") + (s.title || s.id) + (s.org ? " (" + s.org + ")" : "");
+      if (/^https:\/\//i.test(s.url)) {
+        const a = el("a", "", label);
+        a.href = s.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        li.appendChild(a);
+      } else {
+        li.textContent = label;
+      }
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    if (data.origin === "ai") {
+      wrap.appendChild(el("p", "panel-note", "AI-written text is not checked against these sources. Read them before relying on it."));
+    }
+    return wrap;
+  }
+
+  function renderPlan(data) {
+    const frag = document.createDocumentFragment();
+    PLAN_SECTIONS.forEach(([key, title]) => {
+      const items = data.plan[key];
+      if (items.length > 0) frag.appendChild(listSection(title, items, "plan-" + key));
+    });
+    frag.appendChild(renderSources(data));
+    planEl.replaceChildren(frag);
+  }
+
+  function renderSituation(data) {
+    const frag = document.createDocumentFragment();
+    if (data.changes.length) frag.appendChild(listSection("What changed", data.changes, "sit-changes"));
+
+    const summary = el("div", "plan-section sit-summary-card");
+    summary.appendChild(el("h3", "", "Summary"));
+    summary.appendChild(el("p", "sit-summary", data.assessment));
+    frag.appendChild(summary);
+
+    if (data.threats.length) {
+      frag.appendChild(listSection("Identified threats", data.threats, "sit-threats"));
+    } else {
+      const none = el("div", "plan-section sit-threats");
+      none.appendChild(el("h3", "", "Identified threats"));
+      none.appendChild(el("p", "placeholder", "None identified yet."));
+      frag.appendChild(none);
+    }
+    if (data.questions.length) frag.appendChild(listSection("Missing information", data.questions, "sit-questions"));
+    situationEl.replaceChildren(frag);
+  }
+
+  function renderPanels(data) {
+    setBadge(data.urgency);
+    reasonEl.textContent = data.urgencyReason;
+    originEl.textContent = ORIGIN_NOTES[data.origin] || "";
+    renderPlan(data);
+    renderSituation(data);
+  }
+
+  // The chat bubble text for a result.
+  function bubbleText(data) {
+    const lines = [data.assessment];
+    if (data.changes.length) lines.push("", "What changed:", ...data.changes.map((c) => "- " + c));
+    if (data.questions.length) lines.push("", "Questions:", ...data.questions.map((q) => "- " + q));
+    return lines.join("\n");
+  }
+
+  // A short digest of a reply, sent back as session context.
+  function digest(data) {
+    const actions = data.plan.do.slice(0, 3).join("; ");
+    return (data.urgency + ". " + data.assessment + (actions ? " Actions: " + actions : "")).slice(0, 500);
+  }
+
+  // ---------- Quick starters and updates ----------
+  function fillInput(text) {
+    input.value = text;
+    input.focus();
+    input.setSelectionRange(text.length, text.length);
+  }
+
+  function renderQuick() {
+    const s = current();
+    quickListEl.replaceChildren();
+    if (s.exchanges === 0 && !s.busy) {
+      const set = STARTERS[mode];
+      quickTitleEl.textContent = set.title;
+      quickListEl.className = "quick-list quick-starters";
+      set.items.forEach(([icon, title, sub, text]) => {
+        const li = el("li");
+        const btn = el("button", "qp");
+        btn.type = "button";
+        btn.appendChild(el("span", "qp-icon", icon));
+        const copy = el("span", "qp-text");
+        copy.appendChild(el("strong", "", title));
+        copy.appendChild(el("small", "", sub));
+        btn.appendChild(copy);
+        btn.addEventListener("click", () => fillInput(text));
+        li.appendChild(btn);
+        quickListEl.appendChild(li);
+      });
+    } else if (s.exchanges > 0) {
+      quickTitleEl.textContent = "Quick updates";
+      quickListEl.className = "quick-list quick-chips";
+      UPDATES[mode].forEach((text) => {
+        const li = el("li");
+        const btn = el("button", "qp-chip", text);
+        btn.type = "button";
+        btn.addEventListener("click", () => fillInput(text));
+        li.appendChild(btn);
+        quickListEl.appendChild(li);
+      });
+    } else {
+      quickTitleEl.textContent = "";
+    }
+  }
+
+  // ---------- Stats ----------
+  function updateStats() {
+    const s = current();
+    const inv = window.SGInventoryUI ? window.SGInventoryUI.summary() : { items: 0, categories: 0, total: 9 };
+    document.getElementById("stat-items").textContent = String(inv.items);
+    document.getElementById("stat-categories").textContent = inv.categories + " of " + inv.total + " categories";
+    document.getElementById("stat-session").textContent = String(s.exchanges);
+    document.getElementById("stat-origin").textContent = s.last ? ORIGIN_SHORT[s.last.origin] || "Unknown" : "None yet";
+  }
+
+  // ---------- Rendering ----------
+  function updateSessionUi() {
+    const s = current();
+    sessionInfoEl.textContent =
+      s.exchanges === 0
+        ? "No session yet."
+        : "Session: " + s.exchanges + (s.exchanges === 1 ? " message" : " messages") +
+          ". This chat is separate from the " + (mode === "apocalypse" ? "General" : "Apocalypse") + " chat.";
+    sendBtn.textContent = s.exchanges === 0 ? "Assess" : "Send update";
+    sendBtn.disabled = s.busy;
+    input.placeholder = s.exchanges === 0 ? PLACEHOLDER_FIRST[mode] : PLACEHOLDER_UPDATE;
+    newSessionBtn.disabled = s.exchanges === 0 && s.messages.length === 0;
+  }
+
+  function renderSession() {
+    const s = current();
+    if (s.messages.length === 0) {
+      emptyEl.textContent = EMPTY_TEXT[mode];
+      messagesEl.replaceChildren(emptyEl);
+    } else {
+      messagesEl.replaceChildren(...s.messages.map((m) => el("div", "msg " + m.kind, m.text)));
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    if (s.busy) showPanelsLoading();
+    else if (s.last) renderPanels(s.last);
+    else if (s.lastError) showPanelsError(s.lastError);
+    else resetPanels();
+
+    updateSessionUi();
+    renderQuick();
+    updateStats();
+  }
+
+  // ---------- Events ----------
+  modeButtons.general.addEventListener("click", () => switchMode("general"));
+  modeButtons.apocalypse.addEventListener("click", () => switchMode("apocalypse"));
+  exitFictionBtn.addEventListener("click", () => switchMode("general"));
+
+  // Clears only the current mode's chat.
+  newSessionBtn.addEventListener("click", () => {
+    sessions[mode] = freshSession();
+    if (store) { try { store.removeItem(SESSION_KEY(mode)); } catch (_) { /* ignore */ } }
+    renderSession();
+    input.focus();
+  });
+
+  document.addEventListener("sg:inventory", updateStats);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = input.value.trim();
+    const s = current();
+    if (!message || s.busy) return;
+
+    const reqMode = mode;
+    const userEntry = { role: "user", text: message };
+    const pending = { kind: "agent", text: "Thinking...", pending: true };
+    s.busy = true;
+    s.messages.push({ kind: "user", text: message }, pending);
+    input.value = "";
+    renderSession();
+
+    const failWith = (text) => {
+      // Keep what the user said, so it is still part of the context when they try again.
+      s.history = [...s.history, userEntry].slice(-MAX_HISTORY);
+      s.exchanges += 1;
+      s.last = null;
+      s.lastError = text;
+      pending.kind = "error";
+      pending.text = text;
+      delete pending.pending;
+    };
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          mode: reqMode,
+          inventory: reqMode === "apocalypse" ? window.SGInventoryUI.getPayload() : [],
+          history: s.history,
+          previousUrgency: s.previousUrgency,
+        }),
+      });
+      if (!res.ok) {
+        let detail = "";
+        try { detail = (await res.json()).error || ""; } catch (_) { /* not JSON */ }
+        throw new Error(detail || "Request failed (" + res.status + ")");
+      }
+      const data = cleanResult(await res.json());
+      if (!data) throw new Error("The server sent a reply the app could not read");
+      if (sessions[reqMode] !== s) return; // this chat was cleared while waiting
+      s.history = [...s.history, userEntry, { role: "assistant", text: digest(data) }].slice(-MAX_HISTORY);
+      s.previousUrgency = data.urgency;
+      s.exchanges += 1;
+      s.last = data;
+      s.lastError = "";
+      pending.kind = "agent";
+      pending.text = bubbleText(data);
+      delete pending.pending;
+    } catch (err) {
+      if (sessions[reqMode] !== s) return;
+      failWith("Could not get an assessment: " + err.message + ". If this is an emergency, contact your local emergency services.");
+    } finally {
+      if (sessions[reqMode] === s) {
+        s.busy = false;
+        saveSession(reqMode);
+        if (mode === reqMode) {
+          renderSession();
+          input.focus();
+        }
+      }
+    }
+  });
+
+  setTheme();
+  input.value = current().draft;
+  renderSession();
+})();
