@@ -9,6 +9,7 @@ An AI-powered adaptive survival agent that assesses an emergency, classifies its
 - **Team:** Ayesha (solo)
 - **Track/pass:** Student
 - **Event:** AWS Community Day Lahore, Kirothon Season 2
+- **Repository:** https://github.com/ashpokkk/Kiro (the history from the first skeleton onward is kept)
 
 ## Features
 | ID | Feature | Status |
@@ -26,14 +27,14 @@ Next: the multi-agent version described in `docs/specs/specs.md`. The plan and p
 Urgency levels are guidance, not medical diagnoses. In a real emergency, contact your local emergency services.
 
 ## Live demo
-Not deployed yet. Steps: `docs/DEPLOY.md` (Render free web service). The link will be added here. On the free plan the first request after 15 idle minutes takes about a minute.
+Not deployed yet. The code is on GitHub, and `docs/DEPLOY.md` has the Render free web service steps. The live link will be added here. On the free plan the first request after 15 idle minutes takes about a minute.
 
 ## How it works
 1. A rule-based pre-check catches life-threatening input (not breathing, severe bleeding, fire, drowning, choking, heart attack or stroke, electric shock or poisoning, heat stroke) and returns static safety instructions before any AI call. It copes with curly apostrophes and odd spacing.
 2. A weapon and combat guard declines requests to use weapons, fight, or make traps or explosives, in both modes, and offers escape and hiding steps instead. It also needs no AI call.
 3. Otherwise the agent returns structured JSON: `urgency`, `assessment`, `questions`, `plan` (do, next, prepare, avoid) and `sources`.
 4. The AI call goes through a provider-neutral adapter configured by environment variables. If there are no credentials or the call fails, a rule-based fallback still returns an urgency level and a plan.
-5. The UI renders the urgency badge and the plan panels, keeps a separate chat for each mode, and sends the inventory in Apocalypse mode only.
+5. The UI renders the urgency badge and the plan panels and keeps a separate chat for each mode. For now the inventory tab and its stat card show in Apocalypse mode only, and only Apocalypse requests carry the inventory. This changes in the SUPPLIES step of the plan, which brings inventory back to General mode.
 6. Emergency steps name a contact number from configuration. The default is Rescue 1122, Punjab, Pakistan (`EMERGENCY_NUMBER_LABEL`, `EMERGENCY_REGION`).
 
 ## Run
@@ -61,16 +62,22 @@ server/
   text.js       text clean-up for the safety checks
   emergency.js  configurable emergency contact text
   fallback.js   rule-based fallback when AI is unavailable
+  topics.js     data for the fallback
+  knowledge.js  curated knowledge base loader and matcher
+  session.js    sanitising of the session data the browser sends
+  inventory.js  server-side inventory sanitising
   ai.js         provider-neutral AI adapter (env-configured)
+data/           knowledge-base.json (curated guidance with sources)
 tests/          node --test files
-specs/          Kiro specs (requirements, design, tasks)
-docs/           specs (v2 spec and design), deployment steps
+specs/          Kiro specs (requirements, design, tasks), including the multi-agent plan
+docs/           specs/ (v2 spec and design), specs.md (v1 spec, history), DEPLOY.md
 .kiro/steering/ product, tech, structure, security and dev rules
+.env.example    names of the environment variables (no values)
 ```
 
 ## Built with Kiro
 - **Steering:** product, tech, structure, security, and development rules in `.kiro/steering/`.
-- **Specs:** requirements, design, and tasks per feature group in `specs/`.
+- **Specs:** requirements, design, and tasks per feature group in `specs/`. The next phase (multi-agent, RAG, HUD, map) is in `specs/survival-guardian-multiagent/`.
 - **Hooks and MCP:** not used in this build.
 - Progress is logged in `DEVLOG.md`.
 

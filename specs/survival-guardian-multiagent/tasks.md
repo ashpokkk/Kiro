@@ -57,4 +57,4 @@ Order follows `docs/specs/design.md` section 8. One task at a time. A task is do
 - [ ] 6.1 In-app check-in timer: Critical 2 min, High 10 min, stoppable, no contact claims (R14). Test with a shortened interval.
 - [ ] 6.2 Optional: offline cache of the app shell and knowledge cards (row 25). Cut first if time runs short.
 - [ ] 6.3 All scenarios S01-S15 with the mock provider and manual runs in both modes with the provider off (specs section 11).
-- [ ] 6.4 Hook and MCP: add one hook and one MCP use, or write why not (checklist). README, DEVLOG, architecture and AWS explanation, demo rehearsal following specs section 13.
+- [ ] 6.4 Hook and MCP: add one hook and one MCP use, or write why not. (This was an item in the competition checklist, which is deleted. It stays here so it is not lost.) README, DEVLOG, architecture and AWS explanation, demo rehearsal following specs section 13.
