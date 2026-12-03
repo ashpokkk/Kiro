@@ -13,9 +13,9 @@ Current tree (`node_modules/` and `.git/` left out):
 │   └── specs/
 │       ├── specs.md     v2 multi-agent spec (planned after submission)
 │       └── design.md    v2 design (planned after submission)
-├── public/              index.html, app.js, tabs.js, gauge.js, dom.js,
-│                        inventory.js, inventory-ui.js, knowledge-ui.js,
-│                        base.css, theme-general.css, theme-outbreak.css
+├── public/              index.html, app.js, tabs.js, gauge.js, dom.js, scan.js,
+│                        inventory.js, inventory-ui.js, item-art.js, knowledge-ui.js,
+│                        base.css, theme-general.css, theme-outbreak.css, motion.css
 ├── server/              index.js (start), app.js (routes, limits), ratelimit.js,
 │                        agent.js, precheck.js, guard.js, text.js, emergency.js,
 │                        fallback.js, topics.js, knowledge.js, session.js,
@@ -23,8 +23,8 @@ Current tree (`node_modules/` and `.git/` left out):
 ├── specs/               Kiro specs, one folder per feature group:
 │                        survival-guardian-agent, -inventory, -adaptive,
 │                        -knowledge-base, -apocalypse, -multiagent (planned)
-├── tests/               agent, fallback, guard, inventory, precheck, ratelimit,
-│                        server (*.test.js)
+├── tests/               agent, fallback, guard, inventory, item-art, precheck,
+│                        ratelimit, server (*.test.js)
 ├── .env.example         variable names only
 ├── .gitignore
 ├── DEVLOG.md

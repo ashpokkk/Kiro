@@ -34,7 +34,10 @@ Personality: calm, protective and direct. Short instructions first, explanation 
 | Input size limit and rate limiting on the chat endpoint (safety replies never blocked) | Done |
 | Tests (`npm test`) | Done |
 | Deployment to Render | Planned (steps in `docs/DEPLOY.md`, not live yet) |
-| Apocalypse HUD polish (device frame, icon inventory grid, detail panel, quick slots, alert boxes) | Planned before submission. Ask before starting |
+| Supplies as a visual equipment grid: a drawn object per item, "+" slots, inspect panel with tilt, animated add, quantity and removal | Done (Apocalypse mode) |
+| Apocalypse atmosphere: fog, compact fiction notice, HUD clock, recon scan during assessment, screen wipe, Critical alert light | Done |
+| Remaining HUD items (device frame, quick slots, Nearby Threat / Emergency Alert boxes) | Planned. Ask before starting |
+| Map | Not built. Needs a decision (no location data for threats exists) |
 | Multi-agent orchestration, RAG over `kb/` files, map and live feeds | Planned after the Kiroween submission (`specs/survival-guardian-multiagent/`) |
 
 Only claim what this table marks Done.

@@ -255,7 +255,16 @@
     reasonEl.textContent = "";
     originEl.textContent = "";
     planEl.replaceChildren(el("p", "placeholder", "Preparing your plan..."));
-    situationEl.replaceChildren(el("p", "placeholder", "Assessing your situation..."));
+    window.SGScan.mount(situationEl);
+  }
+
+  // A short, one-time alert when a reply is Critical: a red light in Apocalypse Mode, a red
+  // outline on the plan in General Survival. Off with reduced motion (CSS).
+  function alertFlash() {
+    document.body.classList.remove("alert-flash");
+    void document.body.offsetWidth;
+    document.body.classList.add("alert-flash");
+    setTimeout(() => document.body.classList.remove("alert-flash"), 1800);
   }
 
   function showPanelsError(message) {
@@ -271,7 +280,11 @@
     const section = el("div", "plan-section " + (className || ""));
     section.appendChild(el("h3", "", title));
     const ol = el("ol");
-    items.forEach((item) => ol.appendChild(el("li", "", item)));
+    items.forEach((item, i) => {
+      const li = el("li", "", item);
+      li.style.setProperty("--i", String(i)); // staggered reveal (CSS)
+      ol.appendChild(li);
+    });
     section.appendChild(ol);
     return section;
   }
@@ -320,7 +333,11 @@
     const frag = document.createDocumentFragment();
     PLAN_SECTIONS.forEach(([key, title]) => {
       const items = data.plan[key];
-      if (items.length > 0) frag.appendChild(listSection(title, items, "plan-" + key));
+      if (items.length === 0) return;
+      const critical = key === "do" && data.urgency === "Critical";
+      frag.appendChild(
+        listSection(critical ? "Emergency steps: do this now" : title, items, "plan-" + key + (critical ? " is-critical" : ""))
+      );
     });
     frag.appendChild(renderSources(data));
     planEl.replaceChildren(frag);
@@ -516,6 +533,10 @@
       const data = cleanResult(await res.json());
       if (!data) throw new Error("The server sent a reply the app could not read");
       if (sessions[reqMode] !== s) return; // this chat was cleared while waiting
+      // Let the scan finish on screen with the real result before the panels change.
+      if (mode === reqMode) await window.SGScan.finish(data);
+      if (sessions[reqMode] !== s) return;
+      if (data.urgency === "Critical" && mode === reqMode) alertFlash();
       s.history = [...s.history, userEntry, { role: "assistant", text: digest(data) }].slice(-MAX_HISTORY);
       s.previousUrgency = data.urgency;
       s.exchanges += 1;
@@ -526,6 +547,7 @@
       delete pending.pending;
     } catch (err) {
       if (sessions[reqMode] !== s) return;
+      window.SGScan.fail();
       failWith("Could not get an assessment: " + err.message + ". If this is an emergency, contact your local emergency services.");
     } finally {
       if (sessions[reqMode] === s) {
@@ -538,6 +560,16 @@
       }
     }
   });
+
+  // Local time in the Apocalypse HUD header (the device's own clock).
+  const clockEl = document.getElementById("hud-clock");
+  function tick() {
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    clockEl.dateTime = now.toISOString();
+  }
+  tick();
+  setInterval(tick, 30000);
 
   setTheme();
   input.value = current().draft;

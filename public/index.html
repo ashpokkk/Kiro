@@ -5,12 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark" />
   <title>Survival Guardian</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 L56 13 V31 C56 46 45 56 32 60 C19 56 8 46 8 31 V13 Z' fill='%23081510' stroke='%235dffb4' stroke-width='4'/%3E%3Cpath d='M22 33 L29 40 L43 25' fill='none' stroke='%235dffb4' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="base.css" />
   <link rel="stylesheet" href="theme-general.css" />
   <link rel="stylesheet" href="theme-outbreak.css" />
+  <link rel="stylesheet" href="motion.css" />
 </head>
 <body class="theme-field-ops">
   <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Apocalypse Mode atmosphere: slow fog and the alert light. Decoration only. -->
+  <div class="atmos" aria-hidden="true">
+    <span class="fog fog-a"></span>
+    <span class="fog fog-b"></span>
+    <span class="fog fog-c"></span>
+    <span class="alert-light"></span>
+  </div>
 
   <div class="app-shell">
     <header class="topbar">
@@ -29,9 +39,12 @@
           <p class="tagline" data-t-general="Emergency guidance dashboard" data-t-apocalypse="Outbreak protocol // fiction">Emergency guidance dashboard</p>
         </div>
       </div>
-      <div class="mode-toggle" role="group" aria-label="Mode">
-        <button type="button" id="mode-general" class="active" aria-pressed="true">General Survival</button>
-        <button type="button" id="mode-apocalypse" aria-pressed="false">Apocalypse</button>
+      <div class="top-actions">
+        <time id="hud-clock" class="hud-clock" aria-label="Local time"></time>
+        <div class="mode-toggle" role="group" aria-label="Mode">
+          <button type="button" id="mode-general" class="active" aria-pressed="true">General Survival</button>
+          <button type="button" id="mode-apocalypse" aria-pressed="false">Apocalypse</button>
+        </div>
       </div>
     </header>
 
@@ -39,9 +52,14 @@
       Urgency levels are guidance, not medical diagnoses. In a real emergency, contact your local emergency services.
     </p>
 
-    <div id="fiction-banner" class="fiction-banner" role="status" hidden>
-      <span><strong>FICTIONAL SCENARIO.</strong> Apocalypse Mode is a game-style simulation. Its threats are not real and this is not real-world emergency guidance. Your Apocalypse chat is kept separate from your General chat. If something real is happening, contact local emergency services.</span>
-      <button type="button" id="exit-apocalypse">Exit Apocalypse Mode</button>
+    <div id="fiction-banner" class="fiction-banner" role="note" aria-label="Fictional scenario notice" hidden>
+      <span class="sim-tag">Simulation</span>
+      <span class="sim-text"><strong>Fictional scenario.</strong> Something real happening? Contact your local emergency services.</span>
+      <details class="sim-more">
+        <summary>Details</summary>
+        <p>Apocalypse Mode is a game-style simulation. Its threats are not real and it is not real-world emergency guidance. Real emergencies you type here still get real safety steps. This chat is kept separate from your General chat.</p>
+      </details>
+      <button type="button" id="exit-apocalypse" aria-label="Exit Apocalypse Mode">Exit</button>
     </div>
 
     <nav class="tabs" role="tablist" aria-label="Sections">
@@ -122,22 +140,26 @@
 
       <!-- ============ Inventory ============ -->
       <section id="view-inventory" class="view" role="tabpanel" aria-labelledby="tab-inventory" hidden>
-        <section class="card inventory-card" id="inventory-panel">
-          <h2 class="card-title" data-t-general="Inventory" data-t-apocalypse="Supply depot">Inventory</h2>
-          <p class="panel-note">Used in Apocalypse Mode only. General Survival does not send it, to save tokens.</p>
-          <form id="inventory-form" class="inventory-form" novalidate>
-            <label class="sr-only" for="inv-name">Item name</label>
-            <input id="inv-name" type="text" maxlength="60" placeholder="Item (e.g. water bottles)" autocomplete="off" />
-            <label class="sr-only" for="inv-qty">Quantity</label>
-            <input id="inv-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" />
-            <label class="sr-only" for="inv-category">Category</label>
-            <select id="inv-category"></select>
-            <button type="submit">Add</button>
-          </form>
-          <p id="inventory-error" class="error-text" role="alert"></p>
-          <p id="inventory-note" class="panel-note"></p>
-          <div id="inventory-content" aria-live="polite"></div>
-        </section>
+        <div class="depot">
+          <section class="card depot-main" id="inventory-panel">
+            <h2 class="card-title" data-t-general="Inventory" data-t-apocalypse="Supply depot">Inventory</h2>
+            <p class="panel-note">Used in Apocalypse Mode only. General Survival does not send it, to save tokens.</p>
+            <form id="inventory-form" class="inventory-form" novalidate>
+              <label class="sr-only" for="inv-name">Item name</label>
+              <input id="inv-name" type="text" maxlength="60" placeholder="Item (e.g. water bottles)" autocomplete="off" />
+              <label class="sr-only" for="inv-qty">Quantity</label>
+              <input id="inv-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" />
+              <label class="sr-only" for="inv-category">Category</label>
+              <select id="inv-category"></select>
+              <button type="submit">Add</button>
+            </form>
+            <p id="inventory-error" class="error-text" role="alert"></p>
+            <p id="inventory-note" class="panel-note"></p>
+            <p id="inventory-status" class="inv-status" role="status"></p>
+            <ul id="inventory-content" class="inv-grid" aria-label="Supplies"></ul>
+          </section>
+          <aside class="card depot-detail" id="inv-detail" aria-live="polite" aria-label="Item details"></aside>
+        </div>
       </section>
 
       <!-- ============ Knowledge base ============ -->
@@ -162,7 +184,9 @@
   <script src="gauge.js"></script>
   <script src="tabs.js"></script>
   <script src="inventory.js"></script>
+  <script src="item-art.js"></script>
   <script src="inventory-ui.js"></script>
+  <script src="scan.js"></script>
   <script src="app.js"></script>
   <script src="knowledge-ui.js"></script>
 </body>

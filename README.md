@@ -54,7 +54,7 @@ Runs the Node test runner over `tests/`: pre-check variants, weapon guard, fallb
 
 ## Architecture
 ```
-public/         HTML, CSS, JS frontend (chat, urgency gauge, plan, inventory, knowledge base, two themes)
+public/         HTML, CSS, JS frontend (chat, urgency gauge, recon scan, plan, visual supplies grid with drawn items, knowledge base, two themes, motion layer)
 server/
   index.js      loads .env and starts the server
   app.js        Express app and routes (/api/chat, /api/knowledge, /api/health), input limits

@@ -3,7 +3,7 @@
 Describes the stack as built. Planned changes are marked as planned.
 
 ## Stack (built)
-- **Frontend:** plain HTML, CSS and JavaScript in `public/`. No framework, no build step.
+- **Frontend:** plain HTML, CSS and JavaScript in `public/`. No framework, no build step, no 3D library. Item pictures are inline SVG with shared gradients (`item-art.js`); depth comes from CSS perspective, lighting gradients and shadows. Motion lives in `motion.css`, and every animation stops under `prefers-reduced-motion`.
 - **Backend:** Node.js with Express 4 (the only dependency). Requires Node 20.12 or newer (`package.json` engines), which the automatic `.env` loading needs.
 - **Routes:** `POST /api/chat`, `GET /api/knowledge`, `GET /api/health`, built in `server/app.js`. `server/index.js` only loads `.env` and starts the server.
 - **Limits on `/api/chat`:** JSON body up to 64 KB (413 above), message up to 2000 characters (400 above). In-memory fixed-window rate limits in `server/ratelimit.js`: 10 requests per visitor IP and 60 site-wide per minute by default (`RATE_LIMIT_MAX`, `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_WINDOW_MS`), then 429 with `Retry-After`. Safety pre-check replies are still sent over the limit. `TRUST_PROXY` (1 on Render) gives the real visitor IP. Counts reset on restart.

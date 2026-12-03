@@ -12,6 +12,7 @@
       if (on && moveFocus) tab.focus();
     });
     window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent("sg:tab", { detail: name }));
   }
 
   tabs.forEach((tab, i) => {
