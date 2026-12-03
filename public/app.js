@@ -220,6 +220,7 @@
     document.querySelector(".stats").classList.toggle("no-inv", !invOn);
     if (!invOn && !document.getElementById("view-inventory").hidden) window.SGTabs.show("assess");
     applyLabels();
+    document.dispatchEvent(new CustomEvent("sg:mode", { detail: mode }));
   }
 
   // Switching mode shows that mode's own chat. Nothing is cleared.
@@ -365,6 +366,8 @@
   }
 
   function renderPanels(data) {
+    // The map offers these threats as labels for markers you place (Apocalypse only).
+    document.dispatchEvent(new CustomEvent("sg:result", { detail: { mode: data.mode, threats: data.threats } }));
     setBadge(data.urgency);
     reasonEl.textContent = data.urgencyReason;
     originEl.textContent = ORIGIN_NOTES[data.origin] || "";

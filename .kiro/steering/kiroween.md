@@ -7,7 +7,8 @@ Source: kiroween.devpost.com and /rules, read 2026-12-03. The official rules win
 
 ## Deadline
 Friday 2026-12-04, 2:00 PM PT = Saturday 2026-12-05, 3:00 AM PKT. Team target: Friday 11:00 PM PKT.
-This deadline overrides any earlier roadmap: no multi-agent, RAG or map work before submission.
+This deadline overrides any earlier roadmap: no multi-agent or RAG work before submission.
+A basic map is approved before submission (owner, 2026-12-03). Scope: Leaflet with OpenStreetMap tiles and attribution; zoom, pan and a legend; "locate me" only with permission, never stored; markers placed by the user, kept for the session only. General Survival: your location and your own places, no threat markers. Apocalypse: threat markers labelled SIMULATED, with severity and status. No routes, nearby-place search or live feeds before submission.
 Category: Costume Contest (polished, distinctive spooky interface).
 
 ## Eligibility

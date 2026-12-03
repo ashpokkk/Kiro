@@ -37,7 +37,8 @@ Personality: calm, protective and direct. Short instructions first, explanation 
 | Supplies as a visual equipment grid: a drawn object per item, "+" slots, inspect panel with tilt, animated add, quantity and removal | Done (Apocalypse mode) |
 | Apocalypse atmosphere: fog, compact fiction notice, HUD clock, recon scan during assessment, screen wipe, Critical alert light | Done |
 | Remaining HUD items (device frame, quick slots, Nearby Threat / Emergency Alert boxes) | Planned. Ask before starting |
-| Map | Not built. Needs a decision (no location data for threats exists) |
+| Map (both modes): OpenStreetMap, zoom and pan, legend, "locate me" with permission and never stored, markers you place (session only). General: safe places, meeting points, notes, no threats. Apocalypse: simulated threat markers with severity and status, safe zones, objectives; threat labels offered from the last assessment | Done |
+| Routes, nearby-place search, live feeds on the map | Planned after submission |
 | Multi-agent orchestration, RAG over `kb/` files, map and live feeds | Planned after the Kiroween submission (`specs/survival-guardian-multiagent/`) |
 
 Only claim what this table marks Done.

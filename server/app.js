@@ -33,6 +33,8 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
   const global = createRateLimiter({ max: limits.globalMax, windowMs: limits.windowMs, now });
 
   app.use(express.static(path.join(__dirname, "..", "public")));
+  // Leaflet (map library), served from this app so the page loads no third-party script.
+  app.use("/vendor/leaflet", express.static(path.join(path.dirname(require.resolve("leaflet")), ".")));
 
   // Used by the host (for example Render) to check that the app is up. No data, no AI call.
   app.get("/api/health", (req, res) => {

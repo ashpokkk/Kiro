@@ -36,7 +36,8 @@ Not deployed yet. The code is on GitHub, and `docs/DEPLOY.md` has the Render fre
 4. The AI call goes through a provider-neutral adapter configured by environment variables. If there are no credentials or the call fails, a rule-based fallback still returns an urgency level and a plan.
 5. The UI renders the urgency badge and the plan panels and keeps a separate chat for each mode. For now the inventory tab and its stat card show in Apocalypse mode only, and only Apocalypse requests carry the inventory. This changes in the SUPPLIES step of the plan, which brings inventory back to General mode.
 6. Emergency steps name a contact number from configuration. The default is Rescue 1122, Punjab, Pakistan (`EMERGENCY_NUMBER_LABEL`, `EMERGENCY_REGION`).
-7. The chat endpoint has input and rate limits. A request body over 64 KB gets 413, and a message over 2000 characters gets 400. By default each visitor can send 10 chat requests a minute and the whole site 60, then 429 with a wait time (`RATE_LIMIT_MAX`, `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_WINDOW_MS`). Over the limit, life-threatening messages and weapon requests still get their fixed safety replies, which cost no AI call. Behind a proxy such as Render, set `TRUST_PROXY=1`.
+7. **Map** (both modes): OpenStreetMap tiles through Leaflet, with zoom, pan and a legend. "Locate me" shows your position only when you ask, and it is never saved. You place markers by tapping the map, or with "Place at map centre" from the keyboard; they last until the browser tab closes. General Survival has safe places, meeting points and notes, with no threat markers. In Apocalypse Mode you can mark threats, always labelled simulated, with severity and an active or cleared status, plus safe zones and objectives. Threat names from the last assessment are offered as labels. The app never places a threat by itself, because no threat comes with a location.
+8. The chat endpoint has input and rate limits. A request body over 64 KB gets 413, and a message over 2000 characters gets 400. By default each visitor can send 10 chat requests a minute and the whole site 60, then 429 with a wait time (`RATE_LIMIT_MAX`, `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_WINDOW_MS`). Over the limit, life-threatening messages and weapon requests still get their fixed safety replies, which cost no AI call. Behind a proxy such as Render, set `TRUST_PROXY=1`.
 
 ## Run
 Requires Node 20.12+.
@@ -54,7 +55,7 @@ Runs the Node test runner over `tests/`: pre-check variants, weapon guard, fallb
 
 ## Architecture
 ```
-public/         HTML, CSS, JS frontend (chat, urgency gauge, recon scan, plan, visual supplies grid with drawn items, knowledge base, two themes, motion layer)
+public/         HTML, CSS, JS frontend (chat, urgency gauge, recon scan, plan, visual supplies grid with drawn items, map, knowledge base, two themes, motion layer)
 server/
   index.js      loads .env and starts the server
   app.js        Express app and routes (/api/chat, /api/knowledge, /api/health), input limits
