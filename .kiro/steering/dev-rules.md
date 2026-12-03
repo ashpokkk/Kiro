@@ -1,8 +1,10 @@
 # Survival Guardian — Core Development Rules
 
 ## 1. Project Specification
-- Always follow the project's `docs/spec.md`.
-- Treat `docs/spec.md` as the source of truth for product requirements.
+- Always follow `docs/specs/specs.md` and `docs/specs/design.md`. Where they differ, `design.md` wins on build order and inventory categories.
+- Treat them as the source of truth for product requirements. `docs/specs.md` (v1) is history.
+- The task list is `specs/survival-guardian-multiagent/tasks.md`. Do not start a step before the previous one passes its tests.
+- Never remove or skip the pre-check or the weapon guard. Any change to them needs tests.
 - Do not introduce features outside the specification without asking first.
 - If requirements are unclear, ask before making assumptions.
 

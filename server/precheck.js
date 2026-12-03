@@ -2,14 +2,16 @@
 // Returns static safety instructions before any AI call. Keyword based, no
 // negation handling: false positives are accepted, false negatives are not.
 
-const CALL_FIRST =
-  "Call your local emergency number now (or ask someone nearby to). Do not wait for this app.";
+// The message is normalised first (curly apostrophes, odd spaces), see text.js.
+
+const { normalizeText } = require("./text");
+const { callFirstText } = require("./emergency");
 
 const RULES = [
   {
     id: "not-breathing",
     label: "someone may not be breathing or responding",
-    re: /\b(not|isn'?t|stopped|stop|no longer|can'?t|cannot|barely)\s+(be\s+)?breath(e|es|ing)\b|\bstopped breathing\b|\bno pulse\b|\bunresponsive\b|\bunconscious\b|\bpassed out\b|\bcardiac arrest\b/i,
+    re: /\b(not|isn'?t|wasn'?t|aren'?t|hasn'?t|haven'?t|doesn'?t|won'?t|stopped|stop|no longer|can'?t|cannot|barely)\s+(be\s+|been\s+)?(really\s+|properly\s+)?breath(e|es|ing)\b|\bstopped breathing\b|\bno pulse\b|\bunresponsive\b|\bunconscious\b|\bpassed out\b|\bcardiac arrest\b/i,
     do: [
       "Tell the emergency dispatcher the person is not breathing. They can guide you step by step.",
       "Lay the person on a firm, flat surface. If you are trained in CPR, start it and continue until help arrives.",
@@ -78,11 +80,27 @@ const RULES = [
     ],
     avoid: ["Do not induce vomiting unless the dispatcher tells you to.", "Do not touch a person who is still in contact with a live source."],
   },
+  {
+    // Steps follow CDC first-aid guidance for heat stroke: call for help, move to a cooler
+    // place, cool the person with cool water and cloths, stay with them, give no fluids.
+    // (cdc.gov/niosh/heat-stress/about/illnesses.html, CDC "Heat Related Illnesses" sheet)
+    // This rule is not yet linked to a knowledge-base source (planned for Step 3).
+    id: "heat-stroke",
+    label: "possible heat stroke",
+    re: /\b(heat ?stroke|sun ?stroke)\b|\b(overheat(ed|ing)?|too hot|heat ?wave|in the (sun|heat)|hot (day|weather|car|room))\b[^.!?]{0,60}\b(confus\w*|disorient\w*|pass(ed)? out|collaps\w*|faint\w*|unresponsive|seiz\w*|slurred|stopped sweating|not sweating|(hot|red),? (and )?dry skin)\b|\b(confus\w*|disorient\w*|collaps\w*|faint\w*|seiz\w*|slurred|stopped sweating|not sweating|(hot|red),? (and )?dry skin)\b[^.!?]{0,60}\b(overheat(ed|ing)?|too hot|heat ?wave|in the (sun|heat)|hot (day|weather|car|room))\b/i,
+    do: [
+      "Move the person out of the sun to a shaded or cooler place, indoors if you can, and remove outer clothing.",
+      "Cool them quickly: wet their skin with cool water, put cool wet cloths on the neck, armpits and groin, and fan them.",
+      "Stay with the person until help arrives.",
+    ],
+    avoid: ["Do not give the person food or drink.", "Do not leave the person alone."],
+  },
 ];
 
 // Returns null when nothing matches, otherwise a full structured response.
 function precheck(message, mode) {
-  const hits = RULES.filter((r) => r.re.test(message));
+  const text = normalizeText(message);
+  const hits = RULES.filter((r) => r.re.test(text));
   if (hits.length === 0) return null;
 
   const dedupe = (arr) => [...new Set(arr)];
@@ -103,7 +121,7 @@ function precheck(message, mode) {
     changes: [],
     questions: ["Have you been able to contact local emergency services?"],
     plan: {
-      do: dedupe([CALL_FIRST, ...hits.flatMap((h) => h.do)]),
+      do: dedupe([callFirstText(), ...hits.flatMap((h) => h.do)]),
       next: ["Stay on the line with the dispatcher and follow their instructions."],
       prepare: ["Unlock the door and keep the area clear so responders can reach you quickly."],
       avoid: dedupe(hits.flatMap((h) => h.avoid)),
@@ -114,4 +132,4 @@ function precheck(message, mode) {
   };
 }
 
-module.exports = { precheck };
+module.exports = { precheck, RULES };

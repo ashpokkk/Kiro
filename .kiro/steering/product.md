@@ -11,7 +11,9 @@ Protective, intelligent, calm under pressure, and direct when necessary.
 - Apocalypse Mode: fictional outbreak, isolation, resource scarcity, shelter and survival planning. Always clear that this is fictional.
 
 ## Scope
-- Follow docs/spec.md. Features F01-F07 are frozen: do not change, expand, or add features.
+- Follow `docs/specs/specs.md` (v2 multi-agent spec) and `docs/specs/design.md`. Build in the order of `docs/specs/design.md` section 8, using `specs/survival-guardian-multiagent/`.
+- Features F01-F07 (`docs/specs.md`, v1) are built and kept. That file is history, not the current plan.
+- Do not add features outside these documents without asking. Out of scope: diagnosis, dosing, weapon or combat help, missions, health bars, battery meter, settings.
 
 ## Agent workflow
 1. User describes the situation.

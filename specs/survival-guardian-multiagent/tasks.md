@@ -1,28 +1,31 @@
 # Tasks: Multi-Agent RAG Survival Guardian (v2)
 
-Status: DRAFT. Nothing below is started. Work begins only after you approve and answer the decisions in `design.md` section 2.3.
+Status: APPROVED 2026-12-03. Step 1 is built and tested except 1.5 (deploy), which needs your GitHub repo and Render account. Step 2 has not started. The weapon guard (rule-based part of 2.5) and the heat-stroke rule (part of 2.9) were moved into Step 1 at your request.
 
 Order follows `docs/specs/design.md` section 8. One task at a time. A task is done only when it runs and its test passes. After each task: update `DEVLOG.md`, and report files changed and how to test in 3 lines.
 
 ## Step 1: Deploy and pre-check tests (needs D4)
-- [ ] 1.1 Test setup: add `npm test` using `node --test` (no dependency) and a `tests/` folder. Test: `npm test` runs and passes on an empty-but-valid first test.
-- [ ] 1.2 Pre-check tests and fix (R1, R11): normalise input (curly and straight apostrophes, case, spaces) before matching. Cases: "not breathing", "isn't breathing", "isn’t breathing", "stopped breathing", "can’t breathe", each other rule once, and a few non-matches. Test: all pass. The two curly-apostrophe cases fail before the fix.
-- [ ] 1.3 Fallback and inventory tests (tech.md core logic): urgency levels for sample inputs, history raise and lower, inventory add, merge, remove, load of corrupt data. Test: pass.
-- [ ] 1.4 Git: create or connect the repository, commit the current state, record the time in `DEVLOG.md`.
-- [ ] 1.5 Deploy to the chosen host with env vars set on the host (no secrets in the repo). Check `npm start`, `PORT`, HTTPS, and a fresh load of the live link in both modes with the AI off (S14 basics). Test: live link opens, pre-check and fallback answer.
-- [ ] 1.6 README: refresh statuses (F05-F07 are built), add the live link, `npm test`, current architecture. Test: follow the README on a clean checkout.
+- [x] 1.1 Test setup: `npm test` runs `node --test` (no dependency) over `tests/`. Done: 103 tests, all pass.
+- [x] 1.2 Pre-check tests and fix (R1, R11): input is normalised (curly and straight apostrophes, case, spaces, zero-width characters) before matching. Tests cover "not breathing", "isn't/isn’t/isnt breathing", "stopped breathing", "can't/can’t/cant breathe", each other rule, and non-matches. Before the fix, the curly-apostrophe cases did not match (checked against the baseline commit).
+- [x] 1.2a Heat-stroke rule (S11), CDC-based steps, no fluids. Added at your request. Not yet linked to a KB source (Step 3).
+- [x] 1.2b Weapon and combat guard (S12, R6): `server/guard.js`, declined with fixed text and no model call, both modes, emergency steps first if the message is also an emergency. Added at your request. The reviewer agent A7 and the wording audit (row 20) stay in 2.5.
+- [x] 1.2c Emergency contact from config, default Rescue 1122, Punjab, Pakistan (D8, R31).
+- [x] 1.3 Fallback and inventory tests: urgency samples, raise and lower on update, inventory notes, add, merge, cap, update, remove, load of corrupt data, server sanitising. Pass.
+- [x] 1.4 Git: repository initialised on `main`, `.env` and `node_modules` confirmed ignored, secret scan clean. Baseline commit `3b80a92` at 2026-12-03 09:43 +05:00. Step 1 commit recorded in `DEVLOG.md`.
+- [ ] 1.5 Deploy to Render with env vars set on the host (no secrets in the repo). Prepared: `/api/health`, `PORT` handling, `docs/DEPLOY.md`. Waiting for you to create the GitHub repo and Render service. Then I check the live link in both modes with the AI off.
+- [~] 1.6 README refreshed: F05-F07 built, `npm test`, architecture, demo steps. The live link is still to be added after 1.5.
 
 ## Step 2: State, core agents, Recon stage 1, "Do this now"
-- [ ] 2.0 Apply the steering updates from `design.md` section 6 (needs D7). Test: files read correctly, no conflict left with this spec.
+- [x] 2.0 Steering updated (D7): `product.md`, `tech.md`, `structure.md`, `dev-rules.md`, `security.md` now point to `docs/specs/specs.md` and `docs/specs/design.md`. Done early, in Step 1.
 - [ ] 2.1 State schema, validation, merge, size limits, and migration from today's `history` and `previousUrgency` (R2, D3). Test: valid and invalid state, open needs survive a new message, oversized state rejected.
 - [ ] 2.2 Agent loop in `server/loop.js`: per-agent and per-turn timeouts, tool-call cap, schema validation, fallback with `degraded` flag, mock provider for tests (R7, R27, R30). Test: timeout, invalid JSON, provider error each give the fallback.
 - [ ] 2.3 Orchestrator A0: rule-based routing, priority order, A1-first rule, constraints passed on, merge and dedupe (R2, R3). Test: S02 routing order and merge with a mock.
 - [ ] 2.4 A1 Medical and A2 Shelter with tools `get_inventory` and a first `search_kb` over the current knowledge-base JSON. Test: injury adds a mobility constraint and A2 respects it.
-- [ ] 2.5 A7 Safety Reviewer plus the weapon guard (R6, R10): rule checks first, one model call second; remove or send back, never add advice. Reword the current "defend" wording in `fallback.js` and the Apocalypse prompt (row 20). Test: S12 declines weapon help and offers escape and hiding, in both modes.
+- [ ] 2.5 A7 Safety Reviewer (the rule-based weapon guard already exists, see 1.2b) (R6, R10): rule checks first, one model call second; remove or send back, never add advice. Reword the current "defend" wording in `fallback.js` and the Apocalypse prompt (row 20). Test: S12 declines weapon help and offers escape and hiding, in both modes.
 - [ ] 2.6 `POST /api/assess` with streamed events, input limits, rate limiter (hand-written), escaped output (R4, R28). Keep `/api/chat` until 2.7 is done. Test: stream order, 400 on bad input, 429 after the limit.
 - [ ] 2.7 UI: agent activity panel, streamed progress, working and degraded states, switch to `/api/assess` and remove `/api/chat` (R4, R25). Test in headless Edge: names appear and clear, AI-off notice shows.
 - [ ] 2.8 "Do this now" first, what-changed line, max two questions, RECON threat list with REPORTED/FEED/SIMULATED labels, Critical state with pinned emergency number (R12, R13, R15, R25). Test in headless Edge, both modes.
-- [ ] 2.9 Scenarios with the mock provider: S01, S02, S11 (add the heatstroke pre-check rule, conservative text), S13, S14, S15. Test: all pass; S01 shows static steps before any model call.
+- [ ] 2.9 Scenarios with the mock provider: S01, S02, S11 (the heat-stroke rule already exists, see 1.2a), S13, S14, S15. Test: all pass; S01 shows static steps before any model call.
 
 ## Step 3: RAG for INTEL
 - [ ] 3.1 `kb/` structure, front matter validator (`id`, `title`, `sourceName`, `sourceUrl`, `retrieved`, `mode`), ingest by heading. Convert the 8 verified topics into files. You check each converted file before it counts (R5). Test: invalid front matter is skipped and logged.

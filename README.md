@@ -17,17 +17,24 @@ An AI-powered adaptive survival agent that assesses an emergency, classifies its
 | F02 | Urgency Engine (Critical / High / Moderate / Low) | Done |
 | F03 | Survival Action Plan (do / avoid) | Done |
 | F04 | Inventory Manager (localStorage) | Done |
-| F05 | Adaptive Agent (reassessment) | Not built |
-| F06 | Knowledge Base with sources | Not built |
-| F07 | Apocalypse Mode | Partial: themed UI and mode toggle only |
+| F05 | Adaptive Agent (reassessment, session memory) | Done |
+| F06 | Knowledge Base with sources | Done |
+| F07 | Apocalypse Mode (fiction, separate chat, themed UI) | Done |
+
+Next: the multi-agent version described in `docs/specs/specs.md`. The plan and progress are in `specs/survival-guardian-multiagent/` and `DEVLOG.md`.
 
 Urgency levels are guidance, not medical diagnoses. In a real emergency, contact your local emergency services.
 
+## Live demo
+Not deployed yet. Steps: `docs/DEPLOY.md` (Render free web service). The link will be added here. On the free plan the first request after 15 idle minutes takes about a minute.
+
 ## How it works
-1. A rule-based pre-check catches life-threatening input (for example "not breathing") and returns static safety instructions before any AI call.
-2. Otherwise the agent returns structured JSON: `urgency`, `assessment`, `questions`, `plan.do`, `plan.avoid`, `sources`.
-3. The AI call goes through a provider-neutral adapter configured by environment variables. If there are no credentials or the call fails, a rule-based fallback still returns an urgency level and a plan.
-4. The UI renders the urgency badge and the do/avoid panels, and sends the user's inventory with each request.
+1. A rule-based pre-check catches life-threatening input (not breathing, severe bleeding, fire, drowning, choking, heart attack or stroke, electric shock or poisoning, heat stroke) and returns static safety instructions before any AI call. It copes with curly apostrophes and odd spacing.
+2. A weapon and combat guard declines requests to use weapons, fight, or make traps or explosives, in both modes, and offers escape and hiding steps instead. It also needs no AI call.
+3. Otherwise the agent returns structured JSON: `urgency`, `assessment`, `questions`, `plan` (do, next, prepare, avoid) and `sources`.
+4. The AI call goes through a provider-neutral adapter configured by environment variables. If there are no credentials or the call fails, a rule-based fallback still returns an urgency level and a plan.
+5. The UI renders the urgency badge and the plan panels, keeps a separate chat for each mode, and sends the inventory in Apocalypse mode only.
+6. Emergency steps name a contact number from configuration. The default is Rescue 1122, Punjab, Pakistan (`EMERGENCY_NUMBER_LABEL`, `EMERGENCY_REGION`).
 
 ## Run
 Requires Node 18+.
@@ -35,20 +42,29 @@ Requires Node 18+.
 npm install
 npm start
 ```
-Open http://localhost:3000 (set `PORT` to change). Copy `.env.example` to `.env` to configure an AI provider. With no credentials, the app runs on the rule-based fallback.
+Open http://localhost:3000 (set `PORT` to change). Copy `.env.example` to `.env` to configure an AI provider or the emergency contact. The `.env` file is loaded automatically on Node 20.12 or newer. On older versions, set the variables in your shell. With no AI credentials, the app runs on the rule-based fallback.
 
-Tests: not added yet.
+## Tests
+```
+npm test
+```
+Runs the Node test runner over `tests/`: pre-check variants, weapon guard, fallback, inventory, and `runAgent` against a local mock AI endpoint (no real provider, no network).
 
 ## Architecture
 ```
-public/         HTML, CSS, JS frontend (chat, urgency badge, plan, inventory, two themes)
+public/         HTML, CSS, JS frontend (chat, urgency gauge, plan, inventory, knowledge base, two themes)
 server/
-  index.js      Express server and routes
+  index.js      Express server and routes (/api/chat, /api/knowledge, /api/health)
   agent.js      agent function returning structured JSON
   precheck.js   life-threatening keyword pre-check
+  guard.js      weapon and combat request guard
+  text.js       text clean-up for the safety checks
+  emergency.js  configurable emergency contact text
   fallback.js   rule-based fallback when AI is unavailable
   ai.js         provider-neutral AI adapter (env-configured)
+tests/          node --test files
 specs/          Kiro specs (requirements, design, tasks)
+docs/           specs (v2 spec and design), deployment steps
 .kiro/steering/ product, tech, structure, security and dev rules
 ```
 
@@ -64,5 +80,6 @@ Kiro, an AWS product, was the development environment. No AWS runtime service is
 ## Demo
 1. Switch between General Survival and Apocalypse mode and show the two themes.
 2. Send "my friend isn't breathing" and show the pre-check safety instructions.
-3. Send "I twisted my ankle on a hike" and show the urgency badge and do/avoid plan.
-4. Add supplies in the Inventory panel, reload to show they persist, then send another message.
+3. Send "How do I use this gun on them?" and show the refusal with escape and hiding steps.
+4. Send "There is flooding near my house" and show the urgency badge and plan, then add an update such as "someone with me is injured" to show the plan change.
+5. In Apocalypse mode, add supplies in the Supplies tab, reload to show they persist, then send the zombie scenario from `docs/specs.md` section 10.

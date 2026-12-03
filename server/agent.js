@@ -1,11 +1,14 @@
 // The single agent function: runAgent(input) -> structured response. Never throws.
-//   1. rule-based pre-check (life-threatening input -> static safety steps)
+//   1. rule-based pre-check (life-threatening input -> static safety steps) and the
+//      weapon/combat guard (declined with fixed text)
 //   2. AI call via provider-neutral adapter (when configured)
 //   3. rule-based fallback (no credentials, or any AI failure)
 // The session (history + previous urgency) comes from the browser on every request.
 // Urgency is guidance only, not a medical diagnosis.
 
 const { precheck } = require("./precheck");
+const { isWeaponRequest, declineResult, addDecline } = require("./guard");
+const { normalizeText } = require("./text");
 const { fallbackAssess, LEVELS } = require("./fallback");
 const ai = require("./ai");
 const knowledge = require("./knowledge");
@@ -119,11 +122,16 @@ async function runAgent(input) {
   const finish = (result) =>
     withUrgencyChange({ threats: [], ...result, sources: knowledge.sourcesFor(topics) }, previousUrgency);
 
+  // Safety checks run before any AI call. A weapon or combat request is declined with fixed
+  // text (R6). If the message is also a life-threatening emergency, the emergency steps
+  // come first and the refusal is added to them.
   try {
+    const weapon = isWeaponRequest(message);
     const safety = precheck(message, mode);
-    if (safety) return finish(safety);
+    if (safety) return finish(weapon ? addDecline(safety) : safety);
+    if (weapon) return finish(declineResult(mode));
   } catch (err) {
-    console.error("precheck error:", err.message);
+    console.error("safety check error:", err.message);
   }
 
   if (ai.isConfigured()) {
@@ -145,7 +153,15 @@ async function runAgent(input) {
     }
   }
 
-  return finish(fallbackAssess({ message, mode, history, inventory }));
+  // The fallback matches keywords, so it gets the cleaned text (curly apostrophes etc.).
+  return finish(
+    fallbackAssess({
+      message: normalizeText(message),
+      mode,
+      history: history.map((h) => ({ ...h, text: normalizeText(h.text) })),
+      inventory,
+    })
+  );
 }
 
 module.exports = { runAgent };

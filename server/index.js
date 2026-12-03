@@ -1,3 +1,11 @@
+// Load a local .env file when one exists (Node 20.12+). Hosts such as Render set real
+// environment variables instead, which are never overwritten by the file.
+try {
+  if (typeof process.loadEnvFile === "function") process.loadEnvFile();
+} catch (_) {
+  /* no .env file: use the environment as it is */
+}
+
 const path = require("path");
 const express = require("express");
 const { runAgent } = require("./agent");
@@ -11,6 +19,11 @@ const MAX_MESSAGE_LENGTH = 2000;
 const app = express();
 app.use(express.json({ limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "..", "public")));
+
+// Used by the host (for example Render) to check that the app is up. No data, no AI call.
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true });
+});
 
 app.get("/api/knowledge", (req, res) => {
   res.json(knowledge.all());
