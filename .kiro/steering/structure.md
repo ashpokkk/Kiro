@@ -14,7 +14,7 @@ Current tree (`node_modules/` and `.git/` left out):
 │       ├── specs.md     v2 multi-agent spec (planned after submission)
 │       └── design.md    v2 design (planned after submission)
 ├── public/              index.html, app.js, tabs.js, gauge.js, dom.js, scan.js,
-│                        inventory.js, inventory-ui.js, item-art.js, knowledge-ui.js,
+│                        inventory.js, inventory-ui.js, item-art.js, item3d.js, knowledge-ui.js,
 │                        map-store.js, map-ui.js, base.css, theme-general.css,
 │                        theme-outbreak.css, motion.css, map.css
 ├── server/              index.js (start), app.js (routes, limits), ratelimit.js,

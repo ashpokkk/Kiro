@@ -223,6 +223,28 @@ body.theme-outbreak { --stage-glow: rgba(93, 255, 180, 0.2); --sel-glow: rgba(93
 @keyframes line-in { from { opacity: 0; transform: translateY(8px); } }
 .depot-detail.is-closing { opacity: 0.4; transition: opacity 0.3s; }
 
+/* Real-time 3D view (item3d.js). The drawing underneath is hidden only once 3D is running. */
+.inv-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.inv-stage.has-3d { cursor: grab; }
+.inv-stage.has-3d:active .inv-3d { cursor: grabbing; }
+.inv-stage.has-3d .inv-turntable { visibility: hidden; }
+.inv-3d-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
+  font: 0.7rem var(--font-mono);
+  letter-spacing: 0.06em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.inv-stage.has-3d .inv-3d-hint { opacity: 1; }
+body.theme-outbreak .inv-3d-hint { border-radius: 0; text-transform: uppercase; }
+
 /* =================== Recon scan =================== */
 .scan { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px 16px; align-items: center; padding: 4px 0; }
 .scan-radar { width: 104px; height: 104px; color: var(--accent); }

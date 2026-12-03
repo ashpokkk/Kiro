@@ -157,3 +157,13 @@ Write entries during the build, not retrospectively. Add one entry after each me
 - **Result:** Pass
 - **Decision or lesson:** Examples do not place markers automatically. The app has no list of real hospital or police locations, and made-up positions could mislead someone in a real emergency. The base map already shows real hospitals and clinics, so users can mark them where they are.
 
+
+### 2026-12-04 - Real-time 3D item inspection (Three.js)
+- **Goal:** Make key survival equipment feel physical: real 3D objects you can turn, not just drawings.
+- **What I asked Kiro to do:** Investigate Three.js, React Three Fiber, Drei, Framer Motion, GLTF models and post-processing for this stack, then add 3D now, without wasting credits.
+- **Kiro features used:** Agent (Autopilot); steering (`kiroween.md` for the deadline and the art and licence rule, `tech.md`). No hooks or MCP servers.
+- **What changed:** React Three Fiber, Drei and Framer Motion were not used: they need React and a build step, which would mean rebuilding the frontend a day before the deadline. Added Three.js 0.187.0 (MIT, pinned, 0 vulnerabilities), served from `/vendor/three` with an import map. New `public/item3d.js`: 3D models built from shapes in code (no downloaded art) for water bottle (clear plastic), can, first-aid kit, flashlight (glowing lens), battery and rope; studio reflections, soft shadow, theme rim light. It loads only when such an item is inspected; one renderer is reused; it draws only during the arrival (drop, bounce, turn) and while the user drags (with gentle inertia) or presses the arrow keys. Other items, no WebGL, or a failed load keep the SVG drawing. Reduced motion skips the arrival. `inventory-ui.js` hands the stage to the 3D view; `motion.css` adds the canvas and a "Drag to turn" hint; `server/app.js` serves the Three.js files.
+- **Checks performed:** `npm test`: 166 of 166 pass. Headless Edge with WebGL 2 (SwiftShader): 15 of 15 3D checks (3D for all 6 models, canvas present, drawing hidden under 3D, stage focusable, drag, one renderer reused, no 3D and drawing shown for an item without a model, quantity still works with 3D, no console errors). Earlier UI checks: 59 of 59 still pass. Screenshots reviewed. The rope looked like a flat disc, so it was given a thinner, darker strand and a view from above. The first run failed because `require.resolve("three/package.json")` is blocked by the package's exports; fixed by resolving from the main file.
+- **Result:** Pass
+- **Decision or lesson:** Three.js 0.187 has no minified build, so the first 3D view downloads about 2.1 MB once (cached after). It is never loaded for users who do not open a 3D item. GLB models were skipped so no third-party art needs licence checks before the deadline.
+

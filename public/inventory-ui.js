@@ -204,6 +204,7 @@
   function attachTilt(stage, turntable) {
     if (reducedMotion()) return;
     stage.addEventListener("pointermove", (e) => {
+      if (stage.classList.contains("has-3d")) return; // the 3D view handles the pointer
       const r = stage.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
       const y = (e.clientY - r.top) / r.height - 0.5;
@@ -238,6 +239,13 @@
     turntable.appendChild(artNode(item, "inv-d-art"));
     stage.append(turntable, el("span", "inv-stage-light"));
     attachTilt(stage, turntable);
+    // Real-time 3D for items that have a model. If it cannot load, the drawing stays.
+    if (window.SG3D && window.SG3D.has(key)) {
+      const hint = el("span", "inv-3d-hint", "Drag to turn");
+      hint.setAttribute("aria-hidden", "true");
+      stage.appendChild(hint);
+      window.SG3D.show(stage, key, item.id).catch(() => false);
+    }
 
     const name = el("h3", "inv-d-name", item.name);
     const meta = el("p", "inv-d-meta", item.category + " \u00b7 " + Art.LABELS[key]);

@@ -35,6 +35,11 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
   app.use(express.static(path.join(__dirname, "..", "public")));
   // Leaflet (map library), served from this app so the page loads no third-party script.
   app.use("/vendor/leaflet", express.static(path.join(path.dirname(require.resolve("leaflet")), ".")));
+  // Three.js (3D item inspection), loaded by the browser only when a 3D item is opened.
+  // (three's package "exports" hides package.json, so the folder is found from its main file.)
+  const threeBuild = path.dirname(require.resolve("three"));
+  app.use("/vendor/three", express.static(threeBuild));
+  app.use("/vendor/three-addons", express.static(path.join(threeBuild, "..", "examples", "jsm")));
 
   // Used by the host (for example Render) to check that the app is up. No data, no AI call.
   app.get("/api/health", (req, res) => {
