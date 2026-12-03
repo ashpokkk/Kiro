@@ -21,6 +21,10 @@
   const locateBtn = document.getElementById("map-locate");
   const centerBtn = document.getElementById("map-place-center");
   const fitBtn = document.getElementById("map-fit");
+  const detectedEl = document.getElementById("map-detected");
+  const detectedTitle = document.getElementById("map-detected-title");
+  let you = null; // { lat, lng } while shown; never stored
+  let lineLayer = null;
 
   // Starting view when there is no location and no marker yet: Lahore, matching the default
   // emergency contact region. It is only a starting view, not your position.
@@ -155,6 +159,7 @@
       ["Position", m.lat.toFixed(5) + ", " + m.lng.toFixed(5)],
       ["Placed", m.placedAt ? new Date(m.placedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Unknown"],
       ["Source", m.kind === "threat" ? "Placed by you. Simulated: part of the fiction" : "Placed by you"],
+      ...(you ? [["From you", distanceText(you, m) + " (straight line, not a route)"]] : []),
     ];
     const dl = el("dl", "map-facts");
     rows.forEach(([k, v]) => dl.append(el("dt", "", k), el("dd", "", v)));
@@ -255,10 +260,57 @@
     threatList.replaceChildren(...threatsByMode.apocalypse.map((t) => { const o = el("option"); o.value = t; return o; }));
   }
 
+  // Straight-line distance and compass direction from your location to a marker.
+  function distanceText(a, b) {
+    const d = L.latLng(a.lat, a.lng).distanceTo(L.latLng(b.lat, b.lng));
+    const y = Math.sin(((b.lng - a.lng) * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180);
+    const x = Math.cos((a.lat * Math.PI) / 180) * Math.sin((b.lat * Math.PI) / 180) -
+      Math.sin((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.cos(((b.lng - a.lng) * Math.PI) / 180);
+    const deg = (Math.atan2(y, x) * 180) / Math.PI;
+    const dir = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((deg + 360) % 360) / 45) % 8];
+    return (d < 1000 ? Math.round(d) + " m" : (d / 1000).toFixed(1) + " km") + " " + dir;
+  }
+
+  // A dashed line from you to the selected marker, only while your location is shown.
+  function drawLine() {
+    if (!map) return;
+    if (lineLayer) { lineLayer.remove(); lineLayer = null; }
+    const m = markers[mode].find((x) => x.id === selectedId);
+    if (!you || !m) return;
+    lineLayer = L.polyline([[you.lat, you.lng], [m.lat, m.lng]], { className: "map-line", interactive: false, dashArray: "6 8" }).addTo(map);
+  }
+
+  // Threats named in the last Apocalypse assessment. They have no position, so they are
+  // listed here; "Place" readies a marker with that name for you to put on the map.
+  function renderDetected() {
+    const list = mode === "apocalypse" ? threatsByMode.apocalypse : [];
+    detectedTitle.hidden = detectedEl.hidden = list.length === 0;
+    detectedEl.replaceChildren(
+      ...list.map((t) => {
+        const li = el("li", "map-detected-row");
+        const placed = markers.apocalypse.some((m) => m.kind === "threat" && m.label.toLowerCase() === t.toLowerCase());
+        li.appendChild(el("span", "map-detected-name", t));
+        const b = el("button", "secondary-btn", placed ? "Placed" : "Place");
+        b.type = "button";
+        b.disabled = placed;
+        b.addEventListener("click", () => {
+          kind = "threat";
+          renderKinds();
+          labelEl.value = t;
+          say("Ready to place: " + t + ". Tap the map where it is, or use Place at map centre.");
+        });
+        li.appendChild(b);
+        return li;
+      })
+    );
+  }
+
   function refresh() {
     drawMarkers();
     renderList();
     renderDetail();
+    renderDetected();
+    drawLine();
   }
 
   function select(id, pan) {
@@ -293,6 +345,7 @@
       (pos) => {
         locateBtn.disabled = false;
         const { latitude, longitude, accuracy } = pos.coords;
+        you = { lat: latitude, lng: longitude };
         youLayer.clearLayers();
         L.circle([latitude, longitude], { radius: Math.min(accuracy, 2000), className: "you-accuracy", interactive: false }).addTo(youLayer);
         L.marker([latitude, longitude], {
@@ -302,6 +355,8 @@
         }).addTo(youLayer);
         map.flyTo([latitude, longitude], 15, { duration: reduced() ? 0 : 1.2 });
         say("Showing your location (accurate to about " + Math.round(accuracy) + " m). It is not saved.");
+        renderDetail();
+        drawLine();
       },
       (err) => {
         locateBtn.disabled = false;
@@ -353,6 +408,7 @@
     mode = next;
     selectedId = null;
     if (youLayer) youLayer.clearLayers(); // your location is not carried between modes
+    you = null;
     renderKinds();
     renderLegend();
     refresh();
@@ -366,6 +422,7 @@
     threatsByMode.apocalypse = Array.isArray(d.threats) ? d.threats.slice(0, 8) : [];
     renderThreatOptions();
     if (mode === "apocalypse") renderPresets();
+    renderDetected();
   });
   document.addEventListener("sg:tab", (e) => {
     if (e.detail !== "map") return;

@@ -163,7 +163,8 @@
             <p id="inventory-error" class="error-text" role="alert"></p>
             <p id="inventory-note" class="panel-note"></p>
             <p id="inventory-status" class="inv-status" role="status"></p>
-            <ul id="inventory-content" class="inv-grid" aria-label="Supplies"></ul>
+            <div id="inventory-content" class="inv-sections"></div>
+            <p class="panel-note inv-chat-tip">Tip: you can also manage supplies from the chat, for example "What's in my inventory?", "I found a crowbar. Add it.", "I used two batteries".</p>
           </section>
           <aside class="card depot-detail" id="inv-detail" aria-live="polite" aria-label="Item details"></aside>
         </div>
@@ -205,6 +206,8 @@
           <aside class="card map-side" aria-label="Map details">
             <h2 class="card-title">Selected</h2>
             <div id="map-detail" aria-live="polite"></div>
+            <h3 class="map-sub" id="map-detected-title" hidden>Detected in last assessment (no location yet)</h3>
+            <ul id="map-detected" class="map-list" hidden></ul>
             <h3 class="map-sub">Markers</h3>
             <ul id="map-list" class="map-list"></ul>
             <h3 class="map-sub">Legend</h3>
@@ -235,6 +238,7 @@
   <script src="gauge.js"></script>
   <script src="tabs.js"></script>
   <script src="inventory.js"></script>
+  <script src="inventory-intent.js"></script>
   <script src="item-art.js"></script>
   <script src="item3d.js"></script>
   <script src="inventory-ui.js"></script>

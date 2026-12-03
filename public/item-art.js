@@ -27,6 +27,7 @@
     ["compass", /\bcompass(es)?\b/i],
     ["map", /\bmaps?\b/i],
     ["backpack", /\b(backpacks?|rucksacks?|bags?|packs?|duffel)\b/i],
+    ["crowbar", /\b(crowbars?|pry ?bars?|prybars?|wrecking bars?)\b/i],
     ["tool", /\b(wrench|hammer|multi[- ]?tools?|tools?|crowbar|pliers|screwdrivers?|shovel|spade|filters?|tape)\b/i],
     ["vehicle", /\b(car|bikes?|bicycles?|motorcycles?|scooters?|boats?|truck|vehicles?|canoe|kayak)\b/i],
   ];
@@ -49,7 +50,7 @@
     medicine: "medicine bottle", bandage: "bandage roll", flashlight: "flashlight", battery: "battery",
     rope: "coiled rope", knife: "knife", tool: "wrench", radio: "radio", phone: "phone", tent: "tent",
     bedroll: "bedroll", jacket: "jacket", boots: "boots", lighter: "lighter", compass: "compass",
-    map: "folded map", backpack: "backpack", vehicle: "bicycle", crate: "supply crate",
+    map: "folded map", backpack: "backpack", vehicle: "bicycle", crate: "supply crate", crowbar: "crowbar",
   };
 
   function keyFor(name, category) {
@@ -250,6 +251,12 @@
       <circle cx="17" cy="42" r="1.8" fill="#9aa3aa"/><circle cx="47" cy="42" r="1.8" fill="#9aa3aa"/>
       <path d="M17 42 L27 24 H43 L47 42 M27 24 L33 42 L43 24 M33 42 H17" fill="none" stroke="url(#ia-orange)" stroke-width="3" stroke-linejoin="round"/>
       <path d="M24 20 H31 M41 20 L44 16 H48" stroke="#1b1e21" stroke-width="2.6" stroke-linecap="round"/>`,
+    crowbar: `
+      <path d="M14 52 L44 16 Q47 12 51 12 Q55 12 57 15 Q58 17 56 18 Q53 16 50 17 Q48 18 47 20 L18 55 Z" fill="url(#ia-red)"/>
+      <path d="M15.5 52.5 L45 17.5" stroke="#ff9c90" stroke-width="1.2" opacity=".7"/>
+      <path d="M14 52 Q10 54 9 58 Q12 59 15 56 L18 55 Z" fill="url(#ia-metal)"/>
+      <path d="M53 13 Q56 13 57 15 Q58 17 56 18" fill="none" stroke="url(#ia-metal)" stroke-width="2.2"/>
+      <path d="M22 44 L26 47 M30 35 L34 38" stroke="#5a0805" stroke-width="1" opacity=".6"/>`,
     crate: `
       <path d="M10 22 L32 14 L54 22 L32 30 Z" fill="#d9b27a"/>
       <path d="M10 22 L32 30 V56 L10 48 Z" fill="url(#ia-wood)"/>

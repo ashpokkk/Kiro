@@ -86,7 +86,7 @@
   // Quick updates once a session has started.
   const UPDATES = {
     general: ["The exit is blocked", "I have run out of drinking water", "Someone with me is injured", "I found a first-aid kit", "The danger has passed and we are safe now"],
-    apocalypse: ["The main exit is blocked", "I can hear people outside", "I have run out of drinking water", "Someone with me is injured", "I found a first-aid kit"],
+    apocalypse: ["The main exit is blocked", "I can hear people outside", "I have run out of drinking water", "Someone with me is injured", "I found a first-aid kit", "What's in my inventory?"],
   };
 
   // ---------- Cleaning (live replies and saved data are treated the same) ----------
@@ -389,6 +389,20 @@
     return (data.urgency + ". " + data.assessment + (actions ? " Actions: " + actions : "")).slice(0, 500);
   }
 
+  // Chat text for an inventory reply. Changes are applied first and only confirmed if they
+  // really happened and were saved.
+  function inventoryReplyText(raw) {
+    if (typeof raw.answer === "string" && raw.answer) return "Inventory: " + raw.answer.slice(0, 1500);
+    const { results, saved, items } = window.SGInventoryUI.apply(raw.ops);
+    if (!results.length) return "Inventory: I could not tell which item you meant. Try, for example: add 2 water bottles.";
+    const lines = ["Inventory updated:", ...results.map((r) => (r.ok ? "\u2713 " : "\u2717 ") + r.text)];
+    if (results.some((r) => r.ok)) {
+      lines.push("You now have " + items + (items === 1 ? " item" : " items") + ". See the Supplies tab.");
+      if (!saved) lines.push("Warning: this browser could not save the change, so it will be lost when you reload.");
+    }
+    return lines.join("\n");
+  }
+
   // ---------- Quick starters and updates ----------
   function fillInput(text) {
     input.value = text;
@@ -533,7 +547,21 @@
         try { detail = (await res.json()).error || ""; } catch (_) { /* not JSON */ }
         throw new Error(detail || "Request failed (" + res.status + ")");
       }
-      const data = cleanResult(await res.json());
+      const raw = await res.json();
+      if (raw && raw.origin === "inventory") {
+        // Inventory request: apply it to the one inventory store, then report what actually
+        // happened. The assessment panels keep the last assessment.
+        if (sessions[reqMode] !== s) return;
+        const text = inventoryReplyText(raw);
+        s.history = [...s.history, userEntry, { role: "assistant", text: text.slice(0, 500) }].slice(-MAX_HISTORY);
+        s.exchanges += 1;
+        s.lastError = "";
+        pending.kind = "agent";
+        pending.text = text;
+        delete pending.pending;
+        return;
+      }
+      const data = cleanResult(raw);
       if (!data) throw new Error("The server sent a reply the app could not read");
       if (sessions[reqMode] !== s) return; // this chat was cleared while waiting
       // Let the scan finish on screen with the real result before the panels change.

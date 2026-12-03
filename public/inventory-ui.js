@@ -73,6 +73,7 @@
   function persist() {
     const saved = storage ? SGInventory.save(storage, items) : false;
     invNote.textContent = saved ? "" : "Storage is unavailable, so this inventory will be lost when you reload the page.";
+    return saved;
   }
 
   function summary() {
@@ -148,11 +149,29 @@
     return li;
   }
 
+  // Two sections, like a game loadout: Equipment (one slot per tool) and Supplies (stacks).
+  let slotCount = 0;
+  function section(title, note, list, minSlots, offset) {
+    const wrap = el("section", "inv-section");
+    const head = el("h3", "inv-section-title", title);
+    head.appendChild(el("span", "inv-section-note", note));
+    const ul = el("ul", "inv-grid");
+    ul.setAttribute("aria-label", title);
+    list.forEach((item, i) => ul.appendChild(tile(item, offset + i)));
+    const total = Math.max(minSlots, Math.ceil((list.length + 1) / 4) * 4);
+    for (let i = list.length; i < total; i++) ul.appendChild(emptySlot(slotCount++));
+    wrap.append(head, ul);
+    return wrap;
+  }
+
   function render() {
-    const cells = items.map((item, i) => tile(item, i));
-    const total = Math.max(MIN_SLOTS, Math.ceil((items.length + 1) / 4) * 4);
-    for (let i = 0; items.length + i < total; i++) cells.push(emptySlot(i));
-    grid.replaceChildren(...cells);
+    slotCount = 0;
+    const equipment = items.filter((i) => SGInventory.isUnique(i.name));
+    const supplies = items.filter((i) => !SGInventory.isUnique(i.name));
+    grid.replaceChildren(
+      section("Equipment", equipment.length + (equipment.length === 1 ? " tool" : " tools") + ", one slot each", equipment, 4, 0),
+      section("Supplies", supplies.length + (supplies.length === 1 ? " stack" : " stacks"), supplies, 8, equipment.length)
+    );
     grid.classList.toggle("is-empty", items.length === 0);
     freshIds = new Set();
     bumps = new Map();
@@ -251,13 +270,18 @@
     const meta = el("p", "inv-d-meta", item.category + " \u00b7 " + Art.LABELS[key]);
 
     const qtyRow = el("div", "inv-d-qty");
-    const minus = button("inv-step", "\u2212", "Decrease quantity of " + item.name, () => changeQty(item.id, -1));
-    minus.disabled = item.quantity <= 1;
-    const plus = button("inv-step", "+", "Increase quantity of " + item.name, () => changeQty(item.id, 1));
-    plus.disabled = item.quantity >= SGInventory.MAX_QTY;
     const out = el("output", "inv-d-count", String(item.quantity));
     out.setAttribute("aria-label", "Quantity");
-    qtyRow.append(el("span", "inv-d-label", "Quantity"), minus, out, plus);
+    if (SGInventory.isUnique(item.name) && item.quantity === 1) {
+      // A tool is one object in one slot. Add another to get a second slot.
+      qtyRow.append(el("span", "inv-d-label", "Equipment: one slot"), out);
+    } else {
+      const minus = button("inv-step", "\u2212", "Decrease quantity of " + item.name, () => changeQty(item.id, -1));
+      minus.disabled = item.quantity <= 1;
+      const plus = button("inv-step", "+", "Increase quantity of " + item.name, () => changeQty(item.id, 1));
+      plus.disabled = item.quantity >= SGInventory.MAX_QTY;
+      qtyRow.append(el("span", "inv-d-label", "Quantity"), minus, out, plus);
+    }
 
     const parts = [el("h2", "card-title", "Inspect"), stage, name, meta, qtyRow];
 
@@ -375,20 +399,8 @@
       return;
     }
     invError.textContent = "";
-    const ids = new Set(items.map((i) => i.id));
-    const old = new Map(items.map((i) => [i.id, i.quantity]));
-    items = SGInventory.add(items, result.name, result.quantity, result.category);
-    const added = items.find((i) => !ids.has(i.id));
-    const merged = items.find((i) => old.has(i.id) && old.get(i.id) !== i.quantity);
-    if (added) {
-      freshIds.add(added.id);
-      selectedId = added.id;
-      say("Added: " + added.name + " \u00d7" + added.quantity);
-    } else if (merged) {
-      bumps.set(merged.id, { from: old.get(merged.id), delta: merged.quantity - old.get(merged.id) });
-      selectedId = merged.id;
-      say(merged.name + ": " + old.get(merged.id) + " \u2192 " + merged.quantity);
-    }
+    const text = addItem(result.name, result.quantity, result.category);
+    say(text);
     editing = false;
     commit();
     invName.value = "";
@@ -396,6 +408,80 @@
     invCategory.value = "";
     invName.focus();
   });
+
+  // Adds to the store and marks the result for animation. Returns a short description.
+  function addItem(name, quantity, category) {
+    const old = new Map(items.map((i) => [i.id, i.quantity]));
+    items = SGInventory.add(items, name, quantity, category);
+    const added = items.filter((i) => !old.has(i.id));
+    const merged = items.find((i) => old.has(i.id) && old.get(i.id) !== i.quantity);
+    if (added.length) {
+      added.forEach((a) => freshIds.add(a.id));
+      selectedId = added[added.length - 1].id;
+      return added.length > 1
+        ? "Added " + added.length + " \u00d7 " + name + " (one equipment slot each)"
+        : "Added: " + added[0].name + " \u00d7" + added[0].quantity;
+    }
+    if (merged) {
+      bumps.set(merged.id, { from: old.get(merged.id), delta: merged.quantity - old.get(merged.id) });
+      selectedId = merged.id;
+      return merged.name + ": " + old.get(merged.id) + " \u2192 " + merged.quantity;
+    }
+    return "No change: " + name + " is already at the maximum quantity";
+  }
+
+  // Applies inventory operations from the chat to the same store the screen uses, and
+  // reports what really happened. ops: [{ op: "add"|"use"|"remove", name, quantity }].
+  function apply(ops) {
+    const results = [];
+    const list = Array.isArray(ops) ? ops.slice(0, 6) : [];
+    for (const o of list) {
+      if (!o || typeof o.name !== "string" || !["add", "use", "remove"].includes(o.op)) continue;
+      if (o.op === "add") {
+        const v = SGInventory.validate(o.name, String(o.quantity || 1), "");
+        if (!v.ok) { results.push({ ok: false, text: "Could not add " + o.name + ": " + v.error }); continue; }
+        const text = addItem(v.name, v.quantity, v.category);
+        results.push({ ok: !/^No change/.test(text), text });
+        continue;
+      }
+      const item = items.find((i) => i.name === o.name) || SGIntent.match(items, o.name);
+      if (!item) {
+        results.push({ ok: false, text: "There is no " + o.name + " in your inventory, so nothing was changed." });
+        continue;
+      }
+      const n = o.quantity;
+      if (o.op === "remove" && n == null) {
+        items = SGInventory.remove(items, item.id);
+        if (selectedId === item.id) selectedId = null;
+        results.push({ ok: true, text: "Removed: " + item.name });
+      } else if (SGInventory.isUnique(item.name)) {
+        // Tools: remove that many separate slots with the same name.
+        const same = items.filter((i) => SGIntent.key(i.name) === SGIntent.key(item.name)).slice(0, n || 1);
+        items = same.reduce((acc, x) => SGInventory.remove(acc, x.id), items);
+        results.push({ ok: true, text: "Removed " + same.length + " \u00d7 " + item.name });
+      } else if (n > item.quantity) {
+        results.push({ ok: false, text: "You only have " + item.quantity + " " + item.name + ", so nothing was changed." });
+      } else if (n === item.quantity) {
+        items = SGInventory.remove(items, item.id);
+        if (selectedId === item.id) selectedId = null;
+        results.push({ ok: true, text: "Used all " + n + " " + item.name + ". It is no longer in your inventory." });
+      } else {
+        items = SGInventory.changeQuantity(items, item.id, -n);
+        const after = items.find((i) => i.id === item.id).quantity;
+        bumps.set(item.id, { from: item.quantity, delta: after - item.quantity });
+        selectedId = item.id;
+        results.push({ ok: true, text: item.name + ": " + item.quantity + " \u2192 " + after });
+      }
+    }
+    let saved = true;
+    if (results.some((r) => r.ok)) {
+      saved = persist();
+      render();
+      document.dispatchEvent(new CustomEvent("sg:inventory"));
+      say(results.filter((r) => r.ok).map((r) => r.text).join(" \u00b7 ") + " (from chat)");
+    }
+    return { results, saved, items: items.length };
+  }
 
   // When the Supplies screen opens, the tiles arrive one after another.
   document.addEventListener("sg:tab", (e) => {
@@ -409,5 +495,5 @@
   render();
   if (!storage) persist();
 
-  window.SGInventoryUI = { getPayload: () => SGInventory.toPayload(items), summary };
+  window.SGInventoryUI = { getPayload: () => SGInventory.toPayload(items), summary, apply };
 })();

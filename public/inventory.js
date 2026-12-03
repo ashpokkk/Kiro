@@ -67,9 +67,21 @@
   const sameItem = (i, name, category) =>
     i.name.toLowerCase() === name.toLowerCase() && i.category === category;
 
-  // Returns a new array. Same name and category (case-insensitive name) adds to the quantity.
+  // Tools and gear you tell apart one by one (this crowbar, that flashlight) get their own
+  // slot each, like equipment in a game. Consumables (water, food, batteries, rope) stack.
+  const UNIQUE_RE = /\b(crowbars?|knife|knives|axes?|hatchets?|machetes?|hammers?|wrench(es)?|multi[- ]?tools?|pliers|shovels?|spades?|saws?|screwdrivers?|flash ?lights?|torch(es)?|head ?lamps?|lanterns?|radios?|walkie[- ]?talkies?|phones?|compass(es)?|binoculars|backpacks?|rucksacks?|tents?|sleeping bags?|bicycles?|bikes?)\b/i;
+  const MAX_UNIQUE_ADD = 20;
+  const isUnique = (name) => UNIQUE_RE.test(String(name || ""));
+
+  // Returns a new array. Stackable items with the same name and category (case-insensitive)
+  // add to the quantity. Unique items get one new entry per unit, each with quantity 1.
   function add(items, name, quantity, category) {
     const cat = CATEGORIES.includes(category) ? category : inferCategory(name);
+    if (isUnique(name)) {
+      const n = Math.min(MAX_UNIQUE_ADD, Math.max(1, quantity));
+      const fresh = Array.from({ length: n }, () => ({ id: newId(), name, quantity: 1, category: cat }));
+      return [...items, ...fresh];
+    }
     const existing = items.find((i) => sameItem(i, name, cat));
     if (existing) {
       return items.map((i) =>
@@ -145,8 +157,8 @@
   const toPayload = (items) => items.map((i) => ({ name: i.name, quantity: i.quantity, category: i.category }));
 
   const api = {
-    KEY, MAX_NAME, MAX_QTY, CATEGORIES, DEFAULT_CATEGORY,
-    inferCategory, validate, add, update, changeQuantity, remove, groupByCategory, load, save, toPayload,
+    KEY, MAX_NAME, MAX_QTY, CATEGORIES, DEFAULT_CATEGORY, MAX_UNIQUE_ADD,
+    inferCategory, validate, isUnique, add, update, changeQuantity, remove, groupByCategory, load, save, toPayload,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SGInventory = api;

@@ -9,6 +9,7 @@
 const { precheck } = require("./precheck");
 const { isWeaponRequest, declineResult, addDecline } = require("./guard");
 const { normalizeText } = require("./text");
+const { inventoryTool } = require("./inventory-tool");
 const { fallbackAssess, LEVELS } = require("./fallback");
 const ai = require("./ai");
 const knowledge = require("./knowledge");
@@ -151,6 +152,15 @@ async function runAgent(input) {
 
   const safety = safetyCheck(message, mode);
   if (safety) return finish(safety);
+
+  // Inventory requests ("what's in my inventory?", "I used two batteries") are handled by
+  // the inventory tool, without an AI call. Emergencies above always come first.
+  try {
+    const inv = inventoryTool(normalizeText(message), inventory, mode);
+    if (inv) return inv;
+  } catch (err) {
+    console.error("inventory tool error:", err.message);
+  }
 
   if (ai.isConfigured()) {
     try {

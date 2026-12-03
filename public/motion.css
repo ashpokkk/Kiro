@@ -90,7 +90,24 @@ body.theme-outbreak { --stage-glow: rgba(93, 255, 180, 0.2); --sel-glow: rgba(93
 .inv-x { opacity: 0.6; margin-right: 1px; font-weight: 400; }
 .inv-slot { justify-content: center; align-items: center; font-size: 1.9rem; color: var(--muted); border-style: dashed; background: transparent; }
 .inv-slot:hover { color: var(--accent); border-color: var(--accent); }
-.inv-grid.is-empty .inv-cell:first-child .inv-slot { color: var(--accent); border-color: var(--accent); }
+.inv-sections.is-empty .inv-section:last-child .inv-cell:first-child .inv-slot { color: var(--accent); border-color: var(--accent); }
+.inv-section + .inv-section { margin-top: 18px; }
+.inv-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  font-family: var(--font-head);
+}
+.inv-section-note { color: var(--muted); font-size: 0.74rem; letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+body.theme-outbreak .inv-section-title { font-family: var(--font-mono); }
+body.theme-outbreak .inv-section-title::before { content: "//"; color: var(--blood); }
+body.theme-outbreak .inv-section:first-child .inv-tile { border-color: #3a5a2e; }
+.inv-chat-tip { margin-top: 14px; }
 
 /* New item: the object drops into its slot, lands, and the slot lights up once. */
 .inv-tile.is-new .ia-object { animation: drop-in 0.95s var(--ease-snap) both; }
@@ -153,12 +170,12 @@ body.theme-outbreak { --stage-glow: rgba(93, 255, 180, 0.2); --sel-glow: rgba(93
 }
 
 /* Opening the screen: tiles arrive one after another. */
-.inv-grid.is-entering .inv-cell { animation: cell-in 0.55s calc(var(--n, 0) * 1ms) var(--ease-out) both; }
-.inv-grid.is-entering .inv-cell:nth-child(1) { --n: 0; } .inv-grid.is-entering .inv-cell:nth-child(2) { --n: 40; }
-.inv-grid.is-entering .inv-cell:nth-child(3) { --n: 80; } .inv-grid.is-entering .inv-cell:nth-child(4) { --n: 120; }
-.inv-grid.is-entering .inv-cell:nth-child(5) { --n: 160; } .inv-grid.is-entering .inv-cell:nth-child(6) { --n: 200; }
-.inv-grid.is-entering .inv-cell:nth-child(7) { --n: 240; } .inv-grid.is-entering .inv-cell:nth-child(8) { --n: 280; }
-.inv-grid.is-entering .inv-cell:nth-child(n + 9) { --n: 320; }
+.inv-sections.is-entering .inv-cell { animation: cell-in 0.55s calc(var(--n, 0) * 1ms) var(--ease-out) both; }
+.inv-sections.is-entering .inv-cell:nth-child(1) { --n: 0; } .inv-sections.is-entering .inv-cell:nth-child(2) { --n: 40; }
+.inv-sections.is-entering .inv-cell:nth-child(3) { --n: 80; } .inv-sections.is-entering .inv-cell:nth-child(4) { --n: 120; }
+.inv-sections.is-entering .inv-cell:nth-child(5) { --n: 160; } .inv-sections.is-entering .inv-cell:nth-child(6) { --n: 200; }
+.inv-sections.is-entering .inv-cell:nth-child(7) { --n: 240; } .inv-sections.is-entering .inv-cell:nth-child(8) { --n: 280; }
+.inv-sections.is-entering .inv-cell:nth-child(n + 9) { --n: 320; }
 @keyframes cell-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 
 /* ---------- Inspect panel ---------- */

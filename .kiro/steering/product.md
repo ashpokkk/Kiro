@@ -32,6 +32,9 @@ Personality: calm, protective and direct. Short instructions first, explanation 
 | Knowledge base: 8 sourced topics, search, sources on replies | Done |
 | Apocalypse mode: fiction labels, banner, Exit, Outbreak theme | Done |
 | Input size limit and rate limiting on the chat endpoint (safety replies never blocked) | Done |
+| Inventory through chat (Apocalypse): ask what you have, add, use, remove; one store shared with the Supplies screen, confirmed results, live update | Done |
+| Equipment slots (one per tool) and stacked supplies; crowbar art and 3D model | Done |
+| Map: threats from the last assessment listed for placing; straight-line distance to a marker (not a route) | Done |
 | Tests (`npm test`) | Done |
 | Deployment to Render | Planned (steps in `docs/DEPLOY.md`, not live yet) |
 | Supplies as a visual equipment grid: a drawn object per item, "+" slots, inspect panel with tilt, animated add, quantity and removal | Done (Apocalypse mode) |

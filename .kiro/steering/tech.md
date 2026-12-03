@@ -11,6 +11,7 @@ Describes the stack as built. Planned changes are marked as planned.
 - **State:** the server keeps no session state. The browser stores inventory and the chosen mode in localStorage, and each mode's chat in sessionStorage. It sends history and the previous urgency with every request, and `server/session.js` sanitises them.
 - **Agent:** `runAgent()` in `server/agent.js` is the single entry point. The order is: safety pre-check and weapon guard (no AI call), then one AI call if configured, then the rule-based fallback on any failure.
 - **AI:** one provider-neutral adapter (`server/ai.js`, OpenAI-compatible protocol) configured only by `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS`. With no key the app runs on the fallback.
+- **Inventory and chat:** the browser's localStorage is the one inventory store. In Apocalypse Mode `server/inventory-tool.js` (with `public/inventory-intent.js`, rule-based, no AI call) answers inventory questions from the copy sent with the message and returns changes as operations; `inventory-ui.js` `apply()` makes them and the chat reports only the confirmed result. Never report an inventory change the store did not make.
 - **Knowledge base:** `data/knowledge-base.json`, 8 curated topics with https sources, keyword matching in `server/knowledge.js`. No retrieval pipeline.
 - **AWS:** no AWS runtime service is used. Do not claim one.
 

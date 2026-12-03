@@ -5,7 +5,7 @@
 // Without WebGL, or for items with no 3D model, the drawn SVG stays (inventory-ui.js).
 // window.SG3D = { has(key), show(stage, key) -> Promise<boolean> }
 (function () {
-  const KEYS = ["water", "can", "first-aid", "flashlight", "battery", "rope"];
+  const KEYS = ["water", "can", "first-aid", "flashlight", "battery", "rope", "crowbar"];
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let libs = null; // Promise of { THREE, RoomEnvironment, RoundedBoxGeometry }
@@ -135,6 +135,17 @@
       add(new THREE.CylinderGeometry(0.425, 0.425, 0.55, 48, 1, true), std(0xd9902e, 0.3, 0.9, { side: THREE.DoubleSide }), 0, 0.42, 0);
       add(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24), std(0xe6eaed, 0.2, 1), 0, 0.76, 0);
       add(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 40), std(0xa7b0b8, 0.25, 1), 0, -1.0, 0);
+    } else if (key === "crowbar") {
+      // A painted steel bar: a long shaft, the hooked claw at one end, the flat chisel at the other.
+      const paint = std(0xc0251b, 0.45, 0.35);
+      const steel = std(0xb9c0c6, 0.3, 1);
+      const pts = [new THREE.Vector3(-1.4, -0.92, 0), new THREE.Vector3(0.9, -0.92, 0), new THREE.Vector3(1.25, -0.86, 0), new THREE.Vector3(1.45, -0.62, 0), new THREE.Vector3(1.38, -0.4, 0), new THREE.Vector3(1.18, -0.36, 0)];
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.07, 14, false), paint);
+      const chisel = add(new THREE.BoxGeometry(0.28, 0.05, 0.16), steel, -1.52, -0.94, 0);
+      chisel.rotation.z = 0.18;
+      const claw = add(new THREE.BoxGeometry(0.06, 0.16, 0.18), steel, 1.17, -0.33, 0);
+      claw.rotation.z = 0.5;
+      g.rotation.z = 0.12;
     } else if (key === "rope") {
       const pts = [];
       for (let i = 0; i <= 260; i++) {
