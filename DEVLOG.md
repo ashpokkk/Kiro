@@ -147,3 +147,13 @@ Write entries during the build, not retrospectively. Add one entry after each me
 - **Result:** Pass
 - **Decision or lesson:** The app has no location data for threats, so it never places one itself. You place them, and in Apocalypse mode they are labelled simulated. No routes, place search or live feeds (planned after submission). The map's starting view is Lahore, to match the default emergency region. It is not presented as the user's position.
 
+
+### 2026-12-04 - Map: example labels for each marker type
+- **Goal:** Make placing markers quicker with ready examples such as hospitals, police stations and clinics.
+- **What I asked Kiro to do:** Add example markers, for example hospitals, police stations or clinics as safe places, and other examples for different scenarios.
+- **Kiro features used:** Agent (Autopilot); steering (`kiroween.md` map scope, `security.md`). No hooks or MCP servers.
+- **What changed:** `public/map-store.js` has example labels per mode and marker type. General: safe places (Hospital, Clinic, Police station, Fire station, Pharmacy, Rescue 1122 station, Community shelter, Higher ground), meeting points and notes; no threat examples. Apocalypse: threats with a suggested severity (Infected horde: Critical, Hostile survivors: High, Blocked road: Low...), safe places and objectives. Threats from the last assessment are listed first. `map-ui.js` shows them as chips: picking one fills the label (and severity), then the user taps the map. `map.css` styles the chips.
+- **Checks performed:** `npm test`: 166 of 166 pass (2 new: examples exist for every type, none in General threats, none about weapons). Headless Edge map checks: 52 of 52 pass (examples fill the label and severity, place correctly, clear after placing; assessment threats first). Screenshot reviewed.
+- **Result:** Pass
+- **Decision or lesson:** Examples do not place markers automatically. The app has no list of real hospital or police locations, and made-up positions could mislead someone in a real emergency. The base map already shows real hospitals and clinics, so users can mark them where they are.
+

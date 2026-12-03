@@ -49,6 +49,25 @@ test("status changes only apply to threats; remove and the marker cap work", () 
   assert.equal(S.add(many, s).ok, false);
 });
 
+test("example labels exist for every marker type, and General has no threat examples", () => {
+  for (const mode of ["general", "apocalypse"]) {
+    for (const kind of S.KINDS[mode]) assert.ok(S.presetsFor(mode, kind).length >= 5, mode + "/" + kind);
+  }
+  assert.deepEqual(S.presetsFor("general", "threat"), []);
+  const safe = S.presetsFor("general", "safe").map((p) => p.label);
+  for (const want of ["Hospital", "Clinic", "Police station"]) assert.ok(safe.includes(want), want);
+  for (const p of S.presetsFor("apocalypse", "threat")) assert.ok(S.SEVERITIES.includes(p.severity), p.label);
+  assert.deepEqual(S.presetsFor("nope", "safe"), []);
+});
+
+test("no example label is about weapons", () => {
+  for (const mode of ["general", "apocalypse"]) {
+    for (const kind of S.KINDS[mode]) {
+      for (const p of S.presetsFor(mode, kind)) assert.doesNotMatch(p.label, /\b(gun|weapon|ammo|armou?ry|bomb|rifle)\b/i, p.label);
+    }
+  }
+});
+
 test("modes are stored separately and a General list cannot load threats", () => {
   const st = memory();
   const t = S.create("apocalypse", { kind: "threat", ...at }).marker;

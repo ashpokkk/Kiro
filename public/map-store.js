@@ -22,6 +22,37 @@
   const SEVERITIES = ["Low", "Moderate", "High", "Critical"];
   const STATUSES = ["Active", "Cleared"];
 
+  // Example labels per mode and marker type. They only fill in the label; the user still
+  // chooses where the marker goes. Threat examples carry a suggested severity.
+  // General Survival has no threat examples, because it has no threat markers.
+  const PRESETS = {
+    general: {
+      safe: ["Hospital", "Clinic", "Police station", "Fire station", "Pharmacy", "Rescue 1122 station", "Community shelter", "Higher ground"],
+      meeting: ["Family meeting point", "Open ground", "Park entrance", "School gate", "Mosque or community centre", "Relative's home"],
+      note: ["Water source", "Blocked road", "Flooded area", "Damaged building", "Downed power line", "Phone signal here"],
+    },
+    apocalypse: {
+      threat: [
+        ["Infected horde", "Critical"],
+        ["Lone infected", "Moderate"],
+        ["Hostile survivors", "High"],
+        ["Looters", "High"],
+        ["Fire spreading", "High"],
+        ["Contaminated water", "Moderate"],
+        ["Collapsed building", "Moderate"],
+        ["Blocked road", "Low"],
+      ],
+      safe: ["Hospital", "Clinic", "Police station", "Fire station", "Safe house", "Rooftop refuge", "Survivor camp"],
+      objective: ["Water source", "Supply cache", "Pharmacy", "Fuel station", "Radio tower", "Extraction point", "Scout position"],
+    },
+  };
+
+  // [{ label, severity? }] for one mode and marker type.
+  function presetsFor(mode, kind) {
+    const list = (PRESETS[mode] && PRESETS[mode][kind]) || [];
+    return list.map((p) => (Array.isArray(p) ? { label: p[0], severity: p[1] } : { label: p }));
+  }
+
   const cleanLabel = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, MAX_LABEL);
   const validMode = (m) => m === "general" || m === "apocalypse";
   const validCoord = (lat, lng) =>
@@ -104,7 +135,7 @@
     }
   }
 
-  const api = { KINDS, KIND_NAMES, SEVERITIES, STATUSES, MAX_MARKERS, create, add, remove, setStatus, sanitize, load, save };
+  const api = { KINDS, KIND_NAMES, SEVERITIES, STATUSES, MAX_MARKERS, presetsFor, create, add, remove, setStatus, sanitize, load, save };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SGMapStore = api;
 })(typeof window !== "undefined" ? window : this);

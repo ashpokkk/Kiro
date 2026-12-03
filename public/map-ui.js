@@ -10,6 +10,7 @@
   const mapEl = document.getElementById("map");
   const kindsEl = document.getElementById("map-kinds");
   const sevWrap = document.getElementById("map-sev-wrap");
+  const presetsEl = document.getElementById("map-presets");
   const sevEl = document.getElementById("map-severity");
   const labelEl = document.getElementById("map-label");
   const threatList = document.getElementById("map-threat-options");
@@ -218,9 +219,36 @@
         return b;
       })
     );
+    renderPresets();
     sevWrap.hidden = kind !== "threat";
     labelEl.placeholder = kind === "threat" ? "What is it? (pick from the last assessment or type)" : "Label (optional)";
     labelEl.setAttribute("list", kind === "threat" ? "map-threat-options" : "");
+  }
+
+  // Example labels: picking one fills the label (and a suggested severity for threats).
+  // Threats from the last assessment come first. The user then taps the map to place it.
+  function renderPresets() {
+    const fromAssessment = mode === "apocalypse" && kind === "threat" ? threatsByMode.apocalypse.map((t) => ({ label: t, fromAssessment: true })) : [];
+    const items = [...fromAssessment, ...Store.presetsFor(mode, kind)];
+    const seen = new Set();
+    const chips = [];
+    items.forEach((p) => {
+      const key = p.label.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      const b = el("button", "map-preset" + (p.fromAssessment ? " is-assessed" : ""), p.label);
+      b.type = "button";
+      b.title = p.fromAssessment ? "From your last assessment" : p.severity ? "Suggested severity: " + p.severity : "Example label";
+      b.addEventListener("click", () => {
+        labelEl.value = p.label;
+        if (p.severity) sevEl.value = p.severity;
+        presetsEl.querySelectorAll(".map-preset").forEach((x) => x.classList.toggle("active", x === b));
+        say("Label set: " + p.label + (p.severity ? " (" + p.severity + ")" : "") + ". Now tap the map where it is, or use Place at map centre.");
+      });
+      chips.push(b);
+    });
+    presetsEl.replaceChildren(...chips);
+    presetsEl.hidden = chips.length === 0;
   }
 
   function renderThreatOptions() {
@@ -250,6 +278,7 @@
     freshId = result.marker.id;
     selectedId = result.marker.id;
     labelEl.value = "";
+    renderPresets(); // clears the picked example
     save();
     say("Placed: " + describe(result.marker));
     refresh();
@@ -336,6 +365,7 @@
     if (d.mode !== "apocalypse") return;
     threatsByMode.apocalypse = Array.isArray(d.threats) ? d.threats.slice(0, 8) : [];
     renderThreatOptions();
+    if (mode === "apocalypse") renderPresets();
   });
   document.addEventListener("sg:tab", (e) => {
     if (e.detail !== "map") return;
