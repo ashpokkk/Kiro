@@ -38,12 +38,12 @@ Not deployed yet. The code is on GitHub, and `docs/DEPLOY.md` has the Render fre
 6. Emergency steps name a contact number from configuration. The default is Rescue 1122, Punjab, Pakistan (`EMERGENCY_NUMBER_LABEL`, `EMERGENCY_REGION`).
 
 ## Run
-Requires Node 18+.
+Requires Node 20.12+.
 ```
 npm install
 npm start
 ```
-Open http://localhost:3000 (set `PORT` to change). Copy `.env.example` to `.env` to configure an AI provider or the emergency contact. The `.env` file is loaded automatically on Node 20.12 or newer. On older versions, set the variables in your shell. With no AI credentials, the app runs on the rule-based fallback.
+Open http://localhost:3000 (set `PORT` to change). Copy `.env.example` to `.env` to configure an AI provider or the emergency contact. The `.env` file is loaded automatically. With no AI credentials, the app runs on the rule-based fallback.
 
 ## Tests
 ```
@@ -83,6 +83,9 @@ docs/           specs/ (v2 spec and design), specs.md (v1 spec, history), DEPLOY
 
 ## AWS usage
 Kiro, an AWS product, was the development environment. No AWS runtime service is used in this MVP. The AI adapter is provider-neutral, so an AWS model service can be configured through environment variables.
+
+## License
+MIT, see `LICENSE`.
 
 ## Demo
 1. Switch between General Survival and Apocalypse mode and show the two themes.

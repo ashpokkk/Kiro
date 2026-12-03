@@ -1,27 +1,42 @@
 # Product Steering
 
-## Product
-Survival Guardian is an AI-powered adaptive survival agent. It helps people in emergencies by understanding their situation, assessing risk, and giving practical, context-aware guidance.
+Deadline, category, judging and submission rules: see `kiroween.md`. It overrides any roadmap below.
 
-## Personality
-Protective, intelligent, calm under pressure, and direct when necessary.
+## Product
+Survival Guardian is a survival companion. You describe your situation, it classifies urgency, gives a prioritized plan, and revises the plan as you add updates.
+
+Personality: calm, protective and direct. Short instructions first, explanation after.
 
 ## Modes
-- General Survival: real emergencies, disasters, first aid, wilderness.
-- Apocalypse Mode: fictional outbreak, isolation, resource scarcity, shelter and survival planning. Always clear that this is fictional.
+- **General Survival:** real emergencies, disasters, first aid, outdoors. Real guidance only, with sources where the knowledge base has them.
+- **Apocalypse:** a fictional outbreak scenario. Always labelled as fiction. Real emergencies typed here still get the real safety steps.
+- Each mode keeps its own chat. Switching mode never mixes them.
 
-## Scope
-- Follow `docs/specs/specs.md` (v2 multi-agent spec) and `docs/specs/design.md`. Build in the order of `docs/specs/design.md` section 8, using `specs/survival-guardian-multiagent/`.
-- Features F01-F07 (`docs/specs.md`, v1) are built and kept. That file is history, not the current plan.
-- Do not add features outside these documents without asking. Out of scope: diagnosis, dosing, weapon or combat help, missions, health bars, battery meter, settings.
+## Pillars
+| Pillar | Meaning | Current state |
+|---|---|---|
+| Recon | Threats and situation: chat, urgency, threats, plan | Built. Tab named "Recon" in Apocalypse, "Assess" in General |
+| Supplies | Inventory the plan uses | Built. Tab named "Supplies"; shown in Apocalypse only for now |
+| Intel | Guidance and sources | Built. Tab named "Intel" in Apocalypse, "Knowledge" in General |
 
-## Agent workflow
-1. User describes the situation.
-2. Assess: immediate threats and missing information.
-3. Classify urgency: Critical, High, Moderate, Low.
-4. Give a prioritized action plan with things to do and avoid, adapted to the user's inventory.
-5. Reassess and update the plan when circumstances change.
-- Exception: if the first message describes an immediate life-threatening emergency, give essential safety instructions before asking any questions.
+## Feature status (checked against the code)
+| Feature | Status |
+|---|---|
+| Situation assessment, urgency (Critical/High/Moderate/Low) with reason, plan (do, next, prepare, avoid) | Done |
+| Safety pre-check before any AI call (breathing, bleeding, fire, drowning, choking, heart attack or stroke, shock or poisoning, heat stroke) | Done |
+| Weapon and combat request guard, both modes | Done |
+| Configurable emergency contact (default Rescue 1122, Punjab, Pakistan) | Done |
+| AI adapter (OpenAI-compatible) with rule-based fallback | Done |
+| Session memory and reassessment ("what changed") | Done |
+| Inventory: add, edit, remove, quantity, categories, persists | Done, Apocalypse mode only for now |
+| Knowledge base: 8 sourced topics, search, sources on replies | Done |
+| Apocalypse mode: fiction labels, banner, Exit, Outbreak theme | Done |
+| Tests (`npm test`) | Done |
+| Deployment to Render | Planned (steps in `docs/DEPLOY.md`, not live yet) |
+| Apocalypse HUD polish (device frame, icon inventory grid, detail panel, quick slots, alert boxes) | Planned before submission. Ask before starting |
+| Multi-agent orchestration, RAG over `kb/` files, map and live feeds | Planned after the Kiroween submission (`specs/survival-guardian-multiagent/`) |
+
+Only claim what this table marks Done.
 
 ## Out of scope
-- Fatality predictions and unsupported medical advice.
+Diagnosis, dosing, fatality or survival predictions, weapon or combat help, missions, health or stamina bars, battery meter, settings screen.

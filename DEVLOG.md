@@ -107,3 +107,13 @@ Write entries during the build, not retrospectively. Add one entry after each me
 - **Checks performed:** The merge left the tree identical to the previous commit. The old remote history was scanned: no secret patterns. Before the commit: `npm test` 103 of 103 pass, no secret patterns in changed files, `.env.example` is the only env file tracked, `node_modules` not tracked.
 - **Result:** Partial (not pushed yet at the time of this entry)
 - **Decision or lesson:** Not force-pushing keeps the old commits. The checklist items that still matter (hook and MCP, architecture and AWS write-up, demo rehearsal) are in task 6.4 of the multi-agent plan.
+
+### 2026-12-03 - Steering aligned with kiroween.md, MIT licence, Node 20.12+
+- **Goal:** Make the steering files agree with the Kiroween rules, add the licence the submission needs, fix the Node version, and push to GitHub.
+- **What I asked Kiro to do:** Update all files in `.kiro/steering/` to agree with `kiroween.md` without repeating it; fix every reference to a missing `spec.md`; add an MIT LICENSE (2026, Ayesha Eman Nasr); set Node to 20.12+ in `package.json`, README and `tech.md`; run tests, check the staged files, commit and push without force.
+- **Kiro features used:** Agent (Autopilot) for the edits and checks; steering files, including `kiroween.md` (inclusion: always), which set the rules for this session. Specs were read, not changed. No hooks or MCP servers were used.
+- **What changed:** Rewrote `product.md` (pillars Recon, Supplies, Intel; feature table checked against the code; multi-agent, RAG and map planned after submission), `tech.md` (stack as built, tests, Render target), `structure.md` (real folder tree), `security.md` (existing rules kept, plus pre-check-first, no weapon guidance, no diagnosis, staged-file check), `dev-rules.md` (small changes, tests before commit, DEVLOG per session, never backdate, ask before features). No steering file mentions `spec.md` any more. Added `LICENSE` (MIT). Node `>=20.12` in `package.json` and the root entry of `package-lock.json`; README, `tech.md` and `docs/DEPLOY.md` say 20.12 or newer. README has a License section. `kiroween.md` itself was added by the owner and is committed in this push.
+- **Checks performed:** `npm test`: 103 of 103 tests pass. Staged files checked: no `.env` file and no `node_modules`; `.kiro/steering/` including `kiroween.md` is staged. Not tested: the deployed site (not created yet).
+- **Result:** Pass (code and docs). The push result is recorded in the next entry.
+- **Decision or lesson:** Old DEVLOG lines and the multi-agent conflict log still name `docs/spec.md`. They describe the past and are left unchanged, because history is not rewritten.
+

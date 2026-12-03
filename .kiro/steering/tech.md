@@ -1,33 +1,31 @@
 # Technical Steering
 
-## Stack
-- Frontend: plain HTML, CSS, and JavaScript. No React and no build step.
-- Backend: Node.js (18+) with Express.
-- Storage: browser localStorage for inventory and app state. No database. Session state also stays in the browser. The server validates it against a schema on every request and keeps no session store. Each mode has its own state. Location is never persisted.
-- AI/model: provider, model and credentials come from environment variables only, per agent when needed (`AI_PROVIDER_<AGENT>`, `AI_MODEL_<AGENT>`). If there are no credentials or a call fails, use the rule-based fallback.
-- AWS service(s): Amazon Bedrock only if credentials are available. Otherwise none.
-- Hosting: Render free web service (`npm install`, `npm start`). Environment variables are set in the Render dashboard. Free instances sleep after 15 minutes without traffic, and files written at runtime are lost.
+Describes the stack as built. Planned changes are marked as planned.
 
-## Architecture rules
-- `runAgent(input)` in `server/agent.js` is the single entry point and returns structured JSON: urgency (Critical/High/Moderate/Low), assessment, questions, plan.do, plan.next, plan.prepare, plan.avoid, sources. From v2, an orchestrator and specialist agents run behind it (`docs/specs/specs.md`).
-- Safety checks run before any AI call: the rule-based pre-check for life-threatening input (static instructions) and the weapon and combat guard (declined with fixed text).
-- Model calls per turn follow `docs/specs/specs.md` section 14: at most 4 calls, at most 2 specialists, rule-based routing first, a single combined call as fallback, then the rule-based fallback.
-- Knowledge base: a curated JSON file with source references until Step 3 of the v2 plan. From Step 3: `kb/*/*.md` files with front matter and keyword (BM25) search behind `search_kb`. Sources shown to the user come only from retrieved documents.
-- Run with one command (`npm start`), documented in the README.
+## Stack (built)
+- **Frontend:** plain HTML, CSS and JavaScript in `public/`. No framework, no build step.
+- **Backend:** Node.js with Express 4 (the only dependency). Requires Node 20.12 or newer (`package.json` engines), which the automatic `.env` loading needs.
+- **Routes:** `POST /api/chat`, `GET /api/knowledge`, `GET /api/health`.
+- **State:** the server keeps no session state. The browser stores inventory and the chosen mode in localStorage, and each mode's chat in sessionStorage. It sends history and the previous urgency with every request, and `server/session.js` sanitises them.
+- **Agent:** `runAgent()` in `server/agent.js` is the single entry point. The order is: safety pre-check and weapon guard (no AI call), then one AI call if configured, then the rule-based fallback on any failure.
+- **AI:** one provider-neutral adapter (`server/ai.js`, OpenAI-compatible protocol) configured only by `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS`. With no key the app runs on the fallback.
+- **Knowledge base:** `data/knowledge-base.json`, 8 curated topics with https sources, keyword matching in `server/knowledge.js`. No retrieval pipeline.
+- **AWS:** no AWS runtime service is used. Do not claim one.
+
+## Tests (built)
+- `npm test` runs `node --test` over `tests/*.test.js`: pre-check variants, weapon guard, fallback, inventory, and `runAgent` against a local mock AI endpoint.
+- Tests never call a real AI provider or the network.
+
+## Hosting
+- Target: Render free web service, `npm install` then `npm start`, health check `/api/health`, env vars set in the Render dashboard. Steps are in `docs/DEPLOY.md`. Not deployed yet.
+- Free instances sleep after 15 idle minutes and lose runtime files.
 
 ## Engineering rules
-- Keep modules small and responsibilities clear.
-- Validate inputs at system boundaries.
-- Handle loading, empty, success, and error states in the UI.
-- Tests use `node --test` (`npm test`) and never call a real AI provider. Cover core logic: pre-check, weapon guard, fallback, inventory, and from v2 the state schema, orchestration, search and scenarios S01-S15 with a mocked provider.
-- Keep configuration in environment variables.
-- Never hard-code credentials or commit `.env`.
-- Explain non-obvious decisions in code comments or docs.
-- Do not add dependencies without a clear need.
+- Keep modules small, one job per file.
+- Validate input at the server boundary.
+- Handle loading, empty, success and error states in the UI.
+- Configuration in environment variables only. Never hard-code credentials.
+- No new dependency without a clear need. Ask first.
 
-## Quality gates
-- App starts using documented commands.
-- Core user journey works end to end.
-- `npm test` passes.
-- No secrets are committed.
-- README setup steps work on a clean machine.
+## Planned (not built; after the Kiroween submission, see `kiroween.md`)
+Multi-agent orchestration, RAG over `kb/` files, streamed `/api/assess`, rate limiting, map and data feeds. Design: `docs/specs/specs.md`, `docs/specs/design.md`, `specs/survival-guardian-multiagent/`.

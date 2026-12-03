@@ -32,7 +32,7 @@ The project is a local git repository on branch `main`. Nothing has been pushed.
 5. Environment variables (optional, all have defaults):
    | Name | Value |
    |---|---|
-   | `NODE_VERSION` | `22` (the app needs Node 18 or newer) |
+   | `NODE_VERSION` | `22` (the app needs Node 20.12 or newer) |
    | `EMERGENCY_NUMBER_LABEL` | `Rescue 1122` |
    | `EMERGENCY_REGION` | `Punjab, Pakistan` |
 6. **Do not add `AI_API_KEY` yet.** The app then runs on the built-in rule-based guidance, which costs nothing. Add the AI variables only after request rate limiting exists (Step 2 of the plan). Otherwise anyone with the link can spend your credits.
