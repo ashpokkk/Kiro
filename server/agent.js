@@ -109,30 +109,48 @@ function withUrgencyChange(result, previousUrgency) {
   return { ...result, changes };
 }
 
+// Curated knowledge-base topics related to this session. Their sources, and only theirs,
+// are returned as `sources`. Returns a function that completes a reply.
+function makeFinish(message, history, previousUrgency) {
+  const earlierText = history.filter((h) => h.role === "user").map((h) => h.text).join("\n");
+  const topics = knowledge.match(message, earlierText);
+  const finish = (result) =>
+    withUrgencyChange({ threats: [], ...result, sources: knowledge.sourcesFor(topics) }, previousUrgency);
+  return { finish, topics };
+}
+
+// Safety checks run before any AI call. A weapon or combat request is declined with fixed
+// text (R6). If the message is also a life-threatening emergency, the emergency steps
+// come first and the refusal is added to them. Returns null when nothing matched.
+function safetyCheck(message, mode) {
+  try {
+    const weapon = isWeaponRequest(message);
+    const safety = precheck(message, mode);
+    if (safety) return weapon ? addDecline(safety) : safety;
+    if (weapon) return declineResult(mode);
+  } catch (err) {
+    console.error("safety check error:", err.message);
+  }
+  return null;
+}
+
+// Safety reply only, with no AI call and no fallback. Used when a client is over the rate
+// limit, so an emergency message still gets its instructions. Returns null if no match.
+function safetyReply({ message, mode, history = [], previousUrgency = null }) {
+  const safety = safetyCheck(message, mode);
+  return safety ? makeFinish(message, history, previousUrgency).finish(safety) : null;
+}
+
 // input: { message, mode: "general" | "apocalypse", inventory, history, previousUrgency }
 async function runAgent(input) {
   const { message, mode, history = [], previousUrgency = null } = input;
   // Inventory is only used in apocalypse mode; general mode ignores it (saves tokens).
   const inventory = mode === "apocalypse" && Array.isArray(input.inventory) ? input.inventory : [];
 
-  // Curated knowledge-base topics related to this session. Their sources, and only theirs,
-  // are returned as `sources`.
-  const earlierText = history.filter((h) => h.role === "user").map((h) => h.text).join("\n");
-  const topics = knowledge.match(message, earlierText);
-  const finish = (result) =>
-    withUrgencyChange({ threats: [], ...result, sources: knowledge.sourcesFor(topics) }, previousUrgency);
+  const { finish, topics } = makeFinish(message, history, previousUrgency);
 
-  // Safety checks run before any AI call. A weapon or combat request is declined with fixed
-  // text (R6). If the message is also a life-threatening emergency, the emergency steps
-  // come first and the refusal is added to them.
-  try {
-    const weapon = isWeaponRequest(message);
-    const safety = precheck(message, mode);
-    if (safety) return finish(weapon ? addDecline(safety) : safety);
-    if (weapon) return finish(declineResult(mode));
-  } catch (err) {
-    console.error("safety check error:", err.message);
-  }
+  const safety = safetyCheck(message, mode);
+  if (safety) return finish(safety);
 
   if (ai.isConfigured()) {
     try {
@@ -164,4 +182,4 @@ async function runAgent(input) {
   );
 }
 
-module.exports = { runAgent };
+module.exports = { runAgent, safetyReply };

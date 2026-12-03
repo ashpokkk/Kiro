@@ -31,6 +31,7 @@ Personality: calm, protective and direct. Short instructions first, explanation 
 | Inventory: add, edit, remove, quantity, categories, persists | Done, Apocalypse mode only for now |
 | Knowledge base: 8 sourced topics, search, sources on replies | Done |
 | Apocalypse mode: fiction labels, banner, Exit, Outbreak theme | Done |
+| Input size limit and rate limiting on the chat endpoint (safety replies never blocked) | Done |
 | Tests (`npm test`) | Done |
 | Deployment to Render | Planned (steps in `docs/DEPLOY.md`, not live yet) |
 | Apocalypse HUD polish (device frame, icon inventory grid, detail panel, quick slots, alert boxes) | Planned before submission. Ask before starting |

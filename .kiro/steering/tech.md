@@ -5,7 +5,8 @@ Describes the stack as built. Planned changes are marked as planned.
 ## Stack (built)
 - **Frontend:** plain HTML, CSS and JavaScript in `public/`. No framework, no build step.
 - **Backend:** Node.js with Express 4 (the only dependency). Requires Node 20.12 or newer (`package.json` engines), which the automatic `.env` loading needs.
-- **Routes:** `POST /api/chat`, `GET /api/knowledge`, `GET /api/health`.
+- **Routes:** `POST /api/chat`, `GET /api/knowledge`, `GET /api/health`, built in `server/app.js`. `server/index.js` only loads `.env` and starts the server.
+- **Limits on `/api/chat`:** JSON body up to 64 KB (413 above), message up to 2000 characters (400 above). In-memory fixed-window rate limits in `server/ratelimit.js`: 10 requests per visitor IP and 60 site-wide per minute by default (`RATE_LIMIT_MAX`, `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_WINDOW_MS`), then 429 with `Retry-After`. Safety pre-check replies are still sent over the limit. `TRUST_PROXY` (1 on Render) gives the real visitor IP. Counts reset on restart.
 - **State:** the server keeps no session state. The browser stores inventory and the chosen mode in localStorage, and each mode's chat in sessionStorage. It sends history and the previous urgency with every request, and `server/session.js` sanitises them.
 - **Agent:** `runAgent()` in `server/agent.js` is the single entry point. The order is: safety pre-check and weapon guard (no AI call), then one AI call if configured, then the rule-based fallback on any failure.
 - **AI:** one provider-neutral adapter (`server/ai.js`, OpenAI-compatible protocol) configured only by `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS`. With no key the app runs on the fallback.
@@ -28,4 +29,4 @@ Describes the stack as built. Planned changes are marked as planned.
 - No new dependency without a clear need. Ask first.
 
 ## Planned (not built; after the Kiroween submission, see `kiroween.md`)
-Multi-agent orchestration, RAG over `kb/` files, streamed `/api/assess`, rate limiting, map and data feeds. Design: `docs/specs/specs.md`, `docs/specs/design.md`, `specs/survival-guardian-multiagent/`.
+Multi-agent orchestration, RAG over `kb/` files, streamed `/api/assess`, map and data feeds. Design: `docs/specs/specs.md`, `docs/specs/design.md`, `specs/survival-guardian-multiagent/`.

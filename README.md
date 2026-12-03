@@ -36,6 +36,7 @@ Not deployed yet. The code is on GitHub, and `docs/DEPLOY.md` has the Render fre
 4. The AI call goes through a provider-neutral adapter configured by environment variables. If there are no credentials or the call fails, a rule-based fallback still returns an urgency level and a plan.
 5. The UI renders the urgency badge and the plan panels and keeps a separate chat for each mode. For now the inventory tab and its stat card show in Apocalypse mode only, and only Apocalypse requests carry the inventory. This changes in the SUPPLIES step of the plan, which brings inventory back to General mode.
 6. Emergency steps name a contact number from configuration. The default is Rescue 1122, Punjab, Pakistan (`EMERGENCY_NUMBER_LABEL`, `EMERGENCY_REGION`).
+7. The chat endpoint has input and rate limits. A request body over 64 KB gets 413, and a message over 2000 characters gets 400. By default each visitor can send 10 chat requests a minute and the whole site 60, then 429 with a wait time (`RATE_LIMIT_MAX`, `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_WINDOW_MS`). Over the limit, life-threatening messages and weapon requests still get their fixed safety replies, which cost no AI call. Behind a proxy such as Render, set `TRUST_PROXY=1`.
 
 ## Run
 Requires Node 20.12+.
@@ -49,13 +50,15 @@ Open http://localhost:3000 (set `PORT` to change). Copy `.env.example` to `.env`
 ```
 npm test
 ```
-Runs the Node test runner over `tests/`: pre-check variants, weapon guard, fallback, inventory, and `runAgent` against a local mock AI endpoint (no real provider, no network).
+Runs the Node test runner over `tests/`: pre-check variants, weapon guard, fallback, inventory, rate limiter, the chat endpoint's input and rate limits over HTTP, and `runAgent` against a local mock AI endpoint (no real provider; only local connections).
 
 ## Architecture
 ```
 public/         HTML, CSS, JS frontend (chat, urgency gauge, plan, inventory, knowledge base, two themes)
 server/
-  index.js      Express server and routes (/api/chat, /api/knowledge, /api/health)
+  index.js      loads .env and starts the server
+  app.js        Express app and routes (/api/chat, /api/knowledge, /api/health), input limits
+  ratelimit.js  in-memory rate limiter (per visitor and site-wide)
   agent.js      agent function returning structured JSON
   precheck.js   life-threatening keyword pre-check
   guard.js      weapon and combat request guard

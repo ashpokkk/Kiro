@@ -117,3 +117,13 @@ Write entries during the build, not retrospectively. Add one entry after each me
 - **Result:** Pass (code and docs). The push result is recorded in the next entry.
 - **Decision or lesson:** Old DEVLOG lines and the multi-agent conflict log still name `docs/spec.md`. They describe the past and are left unchanged, because history is not rewritten.
 
+
+### 2026-12-03 - Pushed to GitHub; rate limiting and input size limit on the chat endpoint
+- **Goal:** Record the push, then protect the AI endpoint before it goes public: rate limits and a body size limit, with tests, plus Render steps.
+- **What I asked Kiro to do:** Commit and push to origin main without force. Then add rate limiting and an input size limit on the AI endpoint, with tests, give the Render deployment steps, and ask before the next push.
+- **Kiro features used:** Agent (Autopilot); steering files (`kiroween.md`, `security.md`, `tech.md`) for the rules. No hooks or MCP servers.
+- **What changed:** Pushed `8b3ea7a` to https://github.com/ashpokkk/Kiro as a normal fast-forward from `01899c4` (no force). New `server/app.js` builds the Express app (routes moved from `index.js`, which now only loads `.env` and starts it). New `server/ratelimit.js`: in-memory fixed-window limiter, bounded memory. `POST /api/chat`: JSON body limit 64 KB (413 with a JSON error), broken JSON gives 400 JSON, message limit 2000 characters kept. Rate limits 10 per visitor IP and 60 site-wide per minute by default, configurable, then 429 with `Retry-After`. Over the limit, pre-check and weapon-guard replies are still sent. A visitor already over its own limit does not use up the site-wide budget. `TRUST_PROXY` sets the proxy hop count (1 on Render). `server/agent.js` exposes `safetyReply` (same safety checks, no AI call). New tests `tests/ratelimit.test.js` and `tests/server.test.js` (HTTP, AI off). `.env.example`, `docs/DEPLOY.md`, README and steering (`tech.md`, `security.md`, `structure.md`, `product.md`) updated.
+- **Checks performed:** `npm test`: 119 of 119 pass (16 new). A real `npm start` on port 3461 served `/api/health` and the page. Not tested: the limits on Render itself (not deployed), and how many proxy hops Render uses. I could not confirm that from Render's docs, so `docs/DEPLOY.md` has a check for it.
+- **Result:** Pass (local). Committed locally, not pushed: waiting for approval.
+- **Decision or lesson:** Counts live in memory, so they reset when the free instance sleeps or restarts. That is acceptable for one small instance and needs no store. The chat UI already shows the server's error text, so a 429 reads "too many requests, please wait N seconds" with the emergency-services line. No UI change was needed.
+

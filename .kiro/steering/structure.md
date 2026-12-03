@@ -16,16 +16,19 @@ Current tree (`node_modules/` and `.git/` left out):
 ├── public/              index.html, app.js, tabs.js, gauge.js, dom.js,
 │                        inventory.js, inventory-ui.js, knowledge-ui.js,
 │                        base.css, theme-general.css, theme-outbreak.css
-├── server/              index.js (routes), agent.js, precheck.js, guard.js,
-│                        text.js, emergency.js, fallback.js, topics.js,
-│                        knowledge.js, session.js, inventory.js, ai.js
+├── server/              index.js (start), app.js (routes, limits), ratelimit.js,
+│                        agent.js, precheck.js, guard.js, text.js, emergency.js,
+│                        fallback.js, topics.js, knowledge.js, session.js,
+│                        inventory.js, ai.js
 ├── specs/               Kiro specs, one folder per feature group:
 │                        survival-guardian-agent, -inventory, -adaptive,
 │                        -knowledge-base, -apocalypse, -multiagent (planned)
-├── tests/               agent, fallback, guard, inventory, precheck (*.test.js)
+├── tests/               agent, fallback, guard, inventory, precheck, ratelimit,
+│                        server (*.test.js)
 ├── .env.example         variable names only
 ├── .gitignore
 ├── DEVLOG.md
+├── LICENSE              MIT
 ├── README.md
 ├── package.json
 └── package-lock.json

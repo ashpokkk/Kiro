@@ -7,7 +7,9 @@ Honesty and IP rules for the submission: see `kiroween.md`.
 - Never commit `.env`, keys or `node_modules`. `.env.example` lists variable names only.
 - Do not read or print `.env` contents.
 - Before every commit, check that no secret or `.env` file is staged.
-- On the public deployment, do not set an AI key until request rate limiting exists.
+- On the public deployment, an AI key is set only in the host's dashboard, with the rate limits on and a spending limit at the provider. Never remove or loosen the rate limits without asking.
+- Never let the rate limit block a safety pre-check reply.
+- Do not log client IP addresses or user text.
 - Ask before running risky terminal commands (deleting files, force pushes, installing unknown packages).
 
 ## Safety rules for the app
