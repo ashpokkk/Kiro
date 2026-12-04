@@ -23,7 +23,7 @@ function buildOverpassQuery(key, lat, lng, radius) {
   const around = "(around:" + radius + "," + lat + "," + lng + ")";
   // nwr = node/way/relation — required prefix before the tag filter
   const parts = pairs.map(([k, v]) => "nwr[\"" + k + "\"=\"" + v + "\"]" + around + ";").join("");
-  return "[out:json][timeout:25];(" + parts + ");out center tags 60;";
+  return "[out:json][timeout:30];(" + parts + ");out center tags 60;";
 }
 
 function httpsPost(url, body) {
@@ -125,11 +125,14 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
     const servers = [
       "https://overpass-api.de/api/interpreter",
       "https://overpass.kumi.systems/api/interpreter",
+      "https://overpass.openstreetmap.ru/api/interpreter",
     ];
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     let lastErr = null;
-    for (const url of servers) {
+    for (let i = 0; i < servers.length; i++) {
+      if (i > 0) await sleep(1500); // brief pause before trying next server
       try {
-        const body = await httpsPost(url, "data=" + encodeURIComponent(query));
+        const body = await httpsPost(servers[i], "data=" + encodeURIComponent(query));
         const json = JSON.parse(body);
         return res.json({ elements: Array.isArray(json.elements) ? json.elements : [] });
       } catch (e) {
