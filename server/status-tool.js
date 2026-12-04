@@ -12,8 +12,12 @@ const WATER_RE = /\b(?:drank?|drunk|had|consumed?|drank?|drunk|drink|drunk|took|
 const WATER_VAGUE_RE = /\b(?:drank?|drunk|had|consumed?|drink|drank)\b[^.]*water/i;
 
 // Food patterns: "ate a granola bar", "had lunch", "ate rice"
-const FOOD_RE = /\b(?:ate|eaten|had|consumed?|just ate|just had)\b[^.]*?(?:\ban?\s+)?([a-zA-Z0-9 '\-]{2,40}?)(?:\s+for\s+(?:breakfast|lunch|dinner|supper|snack))?\b/i;
-const FOOD_TRIGGER_RE = /\b(?:ate|eaten|just ate|just had|had lunch|had breakfast|had dinner|had a snack|had a meal|consumed a meal)\b/i;
+const FOOD_RE = /\b(?:ate|eaten|had|consumed?|just ate|just had)\b\s+(?:an?\s+)?([a-zA-Z][a-zA-Z0-9 '\-]{2,40}?)(?:\s+for\s+(?:breakfast|lunch|dinner|supper|snack)|[.!?]|$)/i;
+const FOOD_TRIGGER_RE = /\b(?:ate|eaten|just ate|just had|had lunch|had breakfast|had dinner|had a snack|had a meal|consumed a meal|i'?ve had [a-z]|i have had [a-z])\b/i;
+
+// Standalone calorie statement: "I've had 250 calories today", "250 kcal so far"
+const KCAL_ONLY_RE = /\b(?:i'?ve had|i have had|had|consumed?|eaten?|intake(?:d)?)\b[^.]*?(\d{2,4})\s*(?:kcal|calories?|cal\b)/i;
+const KCAL_STANDALONE_RE = /^[^.]*?(\d{2,4})\s*(?:kcal|calories?|cal\b)[^.]*$/i;
 
 // Calorie mentions: "about 300 calories", "500 kcal"
 const KCAL_RE = /\b(\d{2,4})\s*(?:kcal|calories?|cal\b)/i;
@@ -90,6 +94,18 @@ function statusTool(message, status) {
       ops: [],
       answer: "How much water did you drink? Please tell me the amount in ml, glasses, or litres and I'll log it.",
     };
+  }
+
+  // ── Standalone calorie count ("I've had 250 calories today") ─────────────
+  const kcalOnlyMatch = KCAL_ONLY_RE.exec(message) || KCAL_STANDALONE_RE.exec(message);
+  if (kcalOnlyMatch && !FOOD_TRIGGER_RE.test(message.replace(/\d+\s*(kcal|calories?|cal\b)/i, ""))) {
+    const kcal = parseInt(kcalOnlyMatch[1], 10);
+    if (kcal >= 1 && kcal <= MAX_KCAL) {
+      ops.push({ kind: "meal", label: "Logged intake", kcal });
+      notes.push("Logged " + kcal + " kcal.");
+      // Don't fall through to food block
+      return { origin: "status", ops, answer: notes.join(" ") };
+    }
   }
 
   // ── Food / meals ───────────────────────────────────────────────────────────
