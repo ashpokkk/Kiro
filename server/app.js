@@ -67,7 +67,73 @@ async function geoapifyNearby(apiKey, category, lat, lng, radius) {
   });
 }
 
-// Sanitize map markers sent by the client.
+// Overpass fallback tags (used when no Geoapify key is set)
+const OVERPASS_TAGS = {
+  hospital:     [["amenity","hospital"],["healthcare","hospital"]],
+  clinic:       [["amenity","clinic"],["amenity","doctors"],["healthcare","clinic"]],
+  fire_station: [["amenity","fire_station"]],
+  rooftop:      [["building","roof"],["roof:shape","flat"]],
+};
+const OVERPASS_SERVERS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.openstreetmap.ru/api/interpreter",
+];
+
+function buildOverpassQuery(key, lat, lng, radius) {
+  const pairs = OVERPASS_TAGS[key];
+  if (!pairs) return null;
+  const around = "(around:" + radius + "," + lat + "," + lng + ")";
+  const parts = pairs.map(([k, v]) => "nwr[\"" + k + "\"=\"" + v + "\"]" + around + ";").join("");
+  return "[out:json][timeout:30];(" + parts + ");out center tags 60;";
+}
+
+function httpsPost(url, body) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const data = Buffer.from(body, "utf8");
+    const req = https.request(
+      { hostname: u.hostname, path: u.pathname, method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded",
+                   "Content-Length": data.length, "User-Agent": "SurvivalGuardian/1.0", "Accept": "application/json" } },
+      (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          if (!text.trim().startsWith("{")) {
+            console.error("Overpass non-JSON (" + res.statusCode + "):", text.slice(0, 120));
+            reject(new Error("non-JSON from Overpass"));
+            return;
+          }
+          if (res.statusCode >= 200 && res.statusCode < 300) resolve(text);
+          else reject(new Error("Overpass HTTP " + res.statusCode));
+        });
+      }
+    );
+    req.on("error", reject);
+    req.write(data);
+    req.end();
+  });
+}
+
+async function overpassNearby(key, lat, lng, radius) {
+  const query = buildOverpassQuery(key, lat, lng, radius);
+  if (!query) throw new Error("unknown type");
+  let lastErr;
+  for (const url of OVERPASS_SERVERS) {
+    try {
+      const body = await httpsPost(url, "data=" + encodeURIComponent(query));
+      const json = JSON.parse(body);
+      return (Array.isArray(json.elements) ? json.elements : []).map((e) => ({
+        lat: e.lat != null ? e.lat : (e.center && e.center.lat),
+        lng: e.lon != null ? e.lon : (e.center && e.center.lon),
+        tags: e.tags || {},
+      })).filter((p) => p.lat != null && p.lng != null);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("Overpass unavailable");
+}
 function sanitizeMarkers(raw) {
   if (!raw || typeof raw !== "object") return null;
   const user = Array.isArray(raw.user)
@@ -148,24 +214,27 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
     res.json(knowledge.all());
   });
 
-  // Proxy for nearby place searches using Geoapify (fast, reliable, OSM-based).
-  // Falls back gracefully if the key is missing.
+  // Proxy for nearby place searches. Uses Geoapify when GEOAPIFY_KEY is set,
+  // otherwise falls back to Overpass (free, no key required).
   app.get("/api/nearby", async (req, res) => {
-    const apiKey = process.env.GEOAPIFY_KEY;
-    if (!apiKey) return res.status(503).json({ error: "GEOAPIFY_KEY not configured" });
-
     const { type, lat, lng, radius } = req.query;
     const latN = parseFloat(lat);
     const lngN = parseFloat(lng);
     const radN = Math.min(parseInt(radius, 10) || 5000, 20000);
 
-    if (!ALLOWED_TYPES[type]) return res.status(400).json({ error: "unknown type" });
+    if (!ALLOWED_TYPES[type] && !OVERPASS_TAGS[type]) return res.status(400).json({ error: "unknown type" });
     if (!isFinite(latN) || !isFinite(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
       return res.status(400).json({ error: "invalid coordinates" });
     }
 
+    const apiKey = process.env.GEOAPIFY_KEY;
     try {
-      const elements = await geoapifyNearby(apiKey, ALLOWED_TYPES[type], latN, lngN, radN);
+      let elements;
+      if (apiKey) {
+        elements = await geoapifyNearby(apiKey, ALLOWED_TYPES[type] || "building", latN, lngN, radN);
+      } else {
+        elements = await overpassNearby(type, latN, lngN, radN);
+      }
       return res.json({ elements });
     } catch (e) {
       console.error("nearby proxy error:", e.message);
