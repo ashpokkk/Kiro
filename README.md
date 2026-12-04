@@ -1,6 +1,6 @@
 # Survival Guardian
 
-An AI-powered adaptive survival agent that assesses an emergency, classifies its urgency, and gives a prioritized do/avoid action plan. Built with Kiro for Kirothon Season 2.
+An AI-powered adaptive survival agent that assesses an emergency, classifies its urgency, and gives a prioritized do/avoid action plan. Built with Kiro.
 
 ## Project
 - **Name:** Survival Guardian
@@ -8,7 +8,7 @@ An AI-powered adaptive survival agent that assesses an emergency, classifies its
 - **Target users:** People facing real emergencies, disasters, first-aid or wilderness situations (General Survival mode), and players or writers working through fictional outbreak scenarios (Apocalypse mode).
 - **Team:** Ayesha (solo)
 - **Track/pass:** Student
-- **Event:** AWS Community Day Lahore, Kirothon Season 2
+- **Event:** Kiroween 2026, Costume Contest
 - **Repository:** https://github.com/ashpokkk/Kiro (the history from the first skeleton onward is kept)
 
 ## Features
@@ -21,13 +21,16 @@ An AI-powered adaptive survival agent that assesses an emergency, classifies its
 | F05 | Adaptive Agent (reassessment, session memory) | Done |
 | F06 | Knowledge Base with sources | Done |
 | F07 | Apocalypse Mode (fiction, separate chat, themed UI) | Done |
+| F08 | Map: real nearby place search (hospital, clinic, police, fire station) | Done |
+| F09 | Survivor Status tab (hydration, nutrition, medication) | Done |
+| F10 | Chatbot ↔ Inventory / Map / Status integration | Done |
 
-Next: the multi-agent version described in `docs/specs/specs.md`. The plan and progress are in `specs/survival-guardian-multiagent/` and `DEVLOG.md`.
+Multi-agent routing is built: a supervisor sends requests to medical and survival planning specialists. Specs and progress are in `.kiro/specs/` and `DEVLOG.md`.
 
 Urgency levels are guidance, not medical diagnoses. In a real emergency, contact your local emergency services.
 
 ## Live demo
-Not deployed yet. The code is on GitHub, and `docs/DEPLOY.md` has the Render free web service steps. The live link will be added here. On the free plan the first request after 15 idle minutes takes about a minute.
+https://survival-guardian.onrender.com (no login needed; the first load may take about a minute).
 
 ## How it works
 1. A rule-based pre-check catches life-threatening input (not breathing, severe bleeding, fire, drowning, choking, heart attack or stroke, electric shock or poisoning, heat stroke) and returns static safety instructions before any AI call. It copes with curly apostrophes and odd spacing.
@@ -39,6 +42,9 @@ Not deployed yet. The code is on GitHub, and `docs/DEPLOY.md` has the Render fre
 6b. **Inventory through chat** (Apocalypse mode): ask "What's in my inventory?", or say "I found a crowbar. Add it.", "I have three more water bottles", "I used two batteries", "Remove my flashlight". The Supplies screen and the chat share one inventory. Changes appear in the grid at once, and the chat confirms only what was actually changed and saved. Tools get one equipment slot each; consumables stack.
 7. **Map** (both modes): OpenStreetMap tiles through Leaflet, with zoom, pan and a legend. "Locate me" shows your position only when you ask, and it is never saved. You place markers by tapping the map, or with "Place at map centre" from the keyboard; they last until the browser tab closes. General Survival has safe places, meeting points and notes, with no threat markers. In Apocalypse Mode you can mark threats, always labelled simulated, with severity and an active or cleared status, plus safe zones and objectives. Threat names from the last assessment are offered as labels. The app never places a threat by itself, because no threat comes with a location.
 8. The chat endpoint has input and rate limits. A request body over 64 KB gets 413, and a message over 2000 characters gets 400. By default each visitor can send 10 chat requests a minute and the whole site 60, then 429 with a wait time (`RATE_LIMIT_MAX`, `RATE_LIMIT_GLOBAL_MAX`, `RATE_LIMIT_WINDOW_MS`). Over the limit, life-threatening messages and weapon requests still get their fixed safety replies, which cost no AI call. Behind a proxy such as Render, set `TRUST_PROXY=1`.
+9. **Survivor Status tab**: Hydration (log water intake, set a daily target, warning when below 50%), Nutrition (log meals, calorie estimate from age/height/weight via Mifflin-St Jeor), Medication (name, dosage, scheduled times, mark doses taken, overdue reminders). All data stays in `localStorage`. Saying "I drank 500 ml", "I ate a granola bar" or "I took my aspirin" in the chat updates the Status tab directly without an AI call.
+10. **Map nearby search**: Clicking Hospital, Clinic, Police Station or Fire Station locates you, queries OpenStreetMap via a server-side Overpass proxy (`/api/nearby`), and drops markers for real places near you. The proxy has a circuit breaker (90 s skip per failing server), a 10-min in-memory cache, in-flight dedup, and a stale-result fallback so the map stays usable when Overpass is overloaded. Safe house, Rooftop refuge and Survivor camp remain manual-only (no public data).
+11. **Chatbot data integration**: The chatbot reads and writes the actual inventory, status and map data. "What's in my inventory?", "How much water have I had?", "When is my next dose?" and "Find nearby hospitals" are answered from real data without an AI call. Inventory queries and updates work in both modes.
 
 ## Run
 Requires Node 20.12+.
@@ -56,10 +62,11 @@ Runs the Node test runner over `tests/`: pre-check variants, weapon guard, fallb
 
 ## Architecture
 ```
-public/         HTML, CSS, JS frontend (chat, urgency gauge, recon scan, plan, visual supplies grid with drawn items, map, knowledge base, two themes, motion layer)
+public/         HTML, CSS, JS frontend (chat, urgency gauge, recon scan, plan, visual supplies grid with drawn items, map, knowledge base, survivor status, two themes, motion layer)
 server/
   index.js      loads .env and starts the server
-  app.js        Express app and routes (/api/chat, /api/knowledge, /api/health), input limits
+  app.js        Express app and routes (/api/chat, /api/knowledge, /api/nearby, /api/health), input limits
+  nearby.js     Overpass proxy with circuit breaker, cache, dedup and stale fallback
   ratelimit.js  in-memory rate limiter (per visitor and site-wide)
   agent.js      agent function returning structured JSON
   precheck.js   life-threatening keyword pre-check
@@ -71,6 +78,9 @@ server/
   knowledge.js  curated knowledge base loader and matcher
   session.js    sanitising of the session data the browser sends
   inventory.js  server-side inventory sanitising
+  inventory-tool.js  chat inventory tool (no AI call)
+  status-tool.js     chat status tool — hydration/nutrition/medication queries and updates
+  map-tool.js        chat map tool — nearby place queries and marker lookups
   ai.js         provider-neutral AI adapter (env-configured)
 data/           knowledge-base.json (curated guidance with sources)
 tests/          node --test files
