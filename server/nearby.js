@@ -10,21 +10,17 @@
 
 // ── OSM tag definitions ───────────────────────────────────────────────────────
 const OSM_TAGS = {
-  hospital:     [["amenity","hospital"],["healthcare","hospital"]],
-  clinic:       [["amenity","clinic"],["amenity","doctors"],["healthcare","clinic"]],
-  fire_station: [["amenity","fire_station"]],
-  pharmacy:     [["amenity","pharmacy"]],
-  water_source: [["amenity","drinking_water"],["natural","spring"],["man_made","water_well"]],
-  fuel_station: [["amenity","fuel"]],
-  supermarket:  [["shop","supermarket"],["shop","convenience"],["shop","grocery"]],
-  rooftop:      [["building","roof"],["roof:shape","flat"]],
+  hospital:     [["amenity", "hospital"]],
+  clinic:       [["amenity", "clinic"]],
+  police:       [["amenity", "police"]],
+  fire_station: [["amenity", "fire_station"]],
 };
 const KNOWN_TYPES = new Set(Object.keys(OSM_TAGS));
 
 const SERVERS = [
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.openstreetmap.ru/api/interpreter",
 ];
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -86,7 +82,7 @@ function httpsPost(url, body, timeoutMs) {
         headers: {
           "Content-Type":   "application/x-www-form-urlencoded",
           "Content-Length": data.length,
-          "User-Agent":     "SurvivalGuardian/1.0",
+          "User-Agent":     "SurvivalGuardian/1.0 (ayeshaeman112@gmail.com)",
           "Accept":         "application/json",
         },
       },
@@ -139,7 +135,9 @@ function normalise(elements) {
     .map((e) => ({
       lat:  e.lat  != null ? e.lat  : (e.center && e.center.lat),
       lng:  e.lon  != null ? e.lon  : (e.center && e.center.lon),
-      tags: e.tags || {},
+      tags: Object.assign({}, e.tags || {}, {
+        name: (e.tags && (e.tags["name:en"] || e.tags["name"])) || "",
+      }),
     }))
     .filter((p) => p.lat != null && p.lng != null);
 }

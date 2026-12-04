@@ -56,12 +56,8 @@
   const NEARBY_TYPES = {
     "hospital":       "hospital",
     "clinic":         "clinic",
+    "police station": "police",
     "fire station":   "fire_station",
-    "rooftop refuge": "rooftop",
-    "pharmacy":       "pharmacy",
-    "water source":   "water_source",
-    "fuel station":   "fuel_station",
-    "supply cache":   "supermarket",
   };
 
   const LEGEND = {
