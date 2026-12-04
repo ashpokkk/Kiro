@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -228,9 +228,9 @@
 
           <!-- Hydration card -->
           <div class="sc" id="sc-hydration">
-            <div class="sc-emoji" aria-hidden="true">ðŸ¶</div>
-            <div class="sc-header"><span class="sc-header-icon">ðŸ’§</span> Hydration</div>
-            <button type="button" class="sc-btn" id="hyd-toggle-btn"><span>ï¼‹</span> Add Water</button>
+            <div class="sc-emoji" aria-hidden="true">&#x1F37A;</div>
+            <div class="sc-header"><span class="sc-header-icon">&#x1F4A7;</span> Hydration</div>
+            <button type="button" class="sc-btn" id="hyd-toggle-btn">+ Add Water</button>
             <div class="sc-value" id="hyd-consumed">0 / 2.0 L</div>
             <div class="sc-bar-wrap">
               <div class="sc-bar" role="progressbar" aria-label="Hydration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -254,15 +254,15 @@
 
           <!-- Nutrition card -->
           <div class="sc" id="sc-nutrition">
-            <div class="sc-emoji" aria-hidden="true">ðŸ¥«</div>
-            <div class="sc-header"><span class="sc-header-icon">ðŸŒ¾</span> Nutrition</div>
-            <button type="button" class="sc-btn" id="nut-toggle-btn"><span>ï¼‹</span> Add Food</button>
-            <div class="sc-value" id="nut-consumed">0 / â€” kcal</div>
+            <div class="sc-emoji" aria-hidden="true">&#x1F96B;</div>
+            <div class="sc-header"><span class="sc-header-icon">&#x1F33E;</span> Nutrition</div>
+            <button type="button" class="sc-btn" id="nut-toggle-btn">+ Add Food</button>
+            <div class="sc-value" id="nut-consumed">0 / &#8212; kcal</div>
             <div class="sc-bar-wrap">
               <div class="sc-bar" role="progressbar" aria-label="Nutrition" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="sc-bar-fill bar-orange" id="nut-bar" style="width:0%"></div>
               </div>
-              <span class="sc-remaining orange" id="nut-remaining">â€” kcal left</span>
+              <span class="sc-remaining orange" id="nut-remaining">&#8212; kcal left</span>
             </div>
             <div class="sc-panel" id="nut-panel">
               <div class="sc-form-row">
@@ -283,7 +283,7 @@
                   <input id="prof-weight" class="sc-input" type="number" inputmode="decimal" min="10" max="500" placeholder="kg" />
                   <label for="prof-sex">Sex</label>
                   <select id="prof-sex" class="sc-input">
-                    <option value="">â€”</option>
+                    <option value="">&#8212;</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                   </select>
@@ -304,10 +304,10 @@
 
           <!-- Medication card -->
           <div class="sc" id="sc-medication">
-            <div class="sc-emoji" aria-hidden="true">ðŸ’Š</div>
-            <div class="sc-header"><span class="sc-header-icon">ðŸ’Š</span> Medication</div>
-            <button type="button" class="sc-btn" id="med-toggle-btn"><span>ðŸ“…</span> View Schedule</button>
-            <div class="sc-value" id="med-summary">â€” taken Â· â€” upcoming</div>
+            <div class="sc-emoji" aria-hidden="true">&#x1F48A;</div>
+            <div class="sc-header"><span class="sc-header-icon">&#x1F48A;</span> Medication</div>
+            <button type="button" class="sc-btn" id="med-toggle-btn">&#x1F4C5; View Schedule</button>
+            <div class="sc-value" id="med-summary">&#8212; taken &middot; &#8212; upcoming</div>
             <div class="sc-bar-wrap">
               <div class="sc-bar" role="progressbar" aria-label="Medication" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="sc-bar-fill bar-green" id="med-bar" style="width:0%"></div>
@@ -315,12 +315,12 @@
             </div>
             <div class="sc-med-chips" id="med-chips">
               <div class="sc-chip">
-                <span class="sc-chip-icon">âœ…</span>
+                <span class="sc-chip-icon">&#x2705;</span>
                 <div><div class="sc-chip-label">Taken Today</div><div class="sc-chip-val" id="med-taken-count">0 doses</div></div>
               </div>
               <div class="sc-chip">
-                <span class="sc-chip-icon">ðŸ•</span>
-                <div><div class="sc-chip-label">Next Dose</div><div class="sc-chip-val" id="med-next-dose">â€”</div></div>
+                <span class="sc-chip-icon">&#x1F550;</span>
+                <div><div class="sc-chip-label">Next Dose</div><div class="sc-chip-val" id="med-next-dose">&#8212;</div></div>
               </div>
             </div>
             <div class="sc-panel" id="med-panel">
@@ -337,6 +337,13 @@
             </div>
           </div>
 
+        </div>
+
+        <div class="status-footer">
+          <span class="status-footer-icon">&#x2139;</span>
+          Keep track of your supplies and health to survive longer. Say "I drank 500 ml" or "I ate a granola bar" in the chat to log entries.
+        </div>
+      </section>
 
       <!-- ============ Knowledge base ============ -->
       <section id="view-knowledge" class="view" role="tabpanel" aria-labelledby="tab-knowledge" hidden>
