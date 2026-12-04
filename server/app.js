@@ -20,9 +20,10 @@ const ALLOWED_QUERIES = {
 function buildOverpassQuery(key, lat, lng, radius) {
   const pairs = ALLOWED_QUERIES[key];
   if (!pairs) return null;
-  const around = `(around:${radius},${lat},${lng})`;
-  const parts = pairs.map(([k,v]) => `nwr["${k}"="${v}"]${around};`).join("");
-  return `[out:json][timeout:20];(${parts});out center tags 60;`;
+  const around = "(around:" + radius + "," + lat + "," + lng + ")";
+  // nwr = node/way/relation — required prefix before the tag filter
+  const parts = pairs.map(([k, v]) => "nwr[\"" + k + "\"=\"" + v + "\"]" + around + ";").join("");
+  return "[out:json][timeout:25];(" + parts + ");out center tags 60;";
 }
 
 function httpsPost(url, body) {
@@ -30,15 +31,30 @@ function httpsPost(url, body) {
     const u = new URL(url);
     const data = Buffer.from(body, "utf8");
     const req = https.request(
-      { hostname: u.hostname, path: u.pathname + u.search, method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded",
-                   "Content-Length": data.length, "User-Agent": "SurvivalGuardian/1.0" } },
+      {
+        hostname: u.hostname,
+        path: u.pathname,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Content-Length": data.length,
+          "User-Agent": "SurvivalGuardian/1.0",
+          "Accept": "application/json",
+        },
+      },
       (res) => {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
         res.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          // Log first 200 chars so we can see if XML comes back
+          if (!text.trim().startsWith("{")) {
+            console.error("Overpass non-JSON response (" + res.statusCode + "):", text.slice(0, 200));
+            reject(new Error("non-JSON response from Overpass"));
+            return;
+          }
           if (res.statusCode >= 200 && res.statusCode < 300) {
-            resolve(Buffer.concat(chunks).toString("utf8"));
+            resolve(text);
           } else {
             reject(new Error("upstream HTTP " + res.statusCode));
           }
