@@ -14,7 +14,11 @@ const ALLOWED_TYPES = {
   hospital:     "healthcare.hospital",
   clinic:       "healthcare.clinic",
   fire_station: "amenity.fire_station",
-  rooftop:      "building",   // best available OSM category for elevated structures
+  rooftop:      "building",
+  pharmacy:     "healthcare.pharmacy",
+  water_source: "amenity.drinking_water",
+  fuel_station: "amenity.fuel",
+  supermarket:  "commercial.supermarket",
 };
 
 async function geoapifyNearby(apiKey, category, lat, lng, radius) {
@@ -73,6 +77,10 @@ const OVERPASS_TAGS = {
   clinic:       [["amenity","clinic"],["amenity","doctors"],["healthcare","clinic"]],
   fire_station: [["amenity","fire_station"]],
   rooftop:      [["building","roof"],["roof:shape","flat"]],
+  pharmacy:     [["amenity","pharmacy"]],
+  water_source: [["amenity","drinking_water"],["natural","spring"],["man_made","water_well"]],
+  fuel_station: [["amenity","fuel"]],
+  supermarket:  [["shop","supermarket"],["shop","convenience"],["shop","grocery"]],
 };
 const OVERPASS_SERVERS = [
   "https://overpass-api.de/api/interpreter",

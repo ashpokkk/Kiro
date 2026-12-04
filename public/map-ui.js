@@ -54,10 +54,14 @@
   // Which preset labels trigger a real-world nearby search (must match /api/nearby types).
   // Key = label lowercase, value = type param sent to the server.
   const NEARBY_TYPES = {
-    "hospital":      "hospital",
-    "clinic":        "clinic",
-    "fire station":  "fire_station",
-    "rooftop refuge":"rooftop",
+    "hospital":       "hospital",
+    "clinic":         "clinic",
+    "fire station":   "fire_station",
+    "rooftop refuge": "rooftop",
+    "pharmacy":       "pharmacy",
+    "water source":   "water_source",
+    "fuel station":   "fuel_station",
+    "supply cache":   "supermarket",
   };
 
   const LEGEND = {
@@ -429,17 +433,17 @@
     init();
     if (!map) return;
 
-    say("Getting your location...");
-
-    let pos;
-    try {
-      pos = await getPosition();
-    } catch (err) {
-      say(locationError(err));
-      return;
+    // If location was pre-fetched when the tab opened, skip the wait
+    if (!you) {
+      say("Getting your location...");
+      try {
+        const pos = await getPosition();
+        showYou(pos, false);
+      } catch (err) {
+        say(locationError(err));
+        return;
+      }
     }
-
-    showYou(pos, false);
     const { lat, lng } = you;
 
     say("Searching for nearby " + label + "...");
@@ -610,6 +614,14 @@
     if (e.detail !== "map") return;
     init();
     if (map) setTimeout(() => map.invalidateSize(), 50);
+    // Pre-fetch location silently so it's ready when the user clicks a category
+    if (!you && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { if (!you) showYou(pos, false); },
+        () => { /* denied or unavailable — ignore, user can still click Locate me */ },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      );
+    }
   });
 
   renderKinds();
