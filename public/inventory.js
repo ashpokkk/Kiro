@@ -24,12 +24,12 @@
     ["Tools and equipment", /\b(water )?(filter|purif\w*|tablets?)\b/i],
     ["Medical supplies", /\b(first[- ]?aid|bandages?|medic\w*|gauze|antiseptic|splints?|tourniquets?|painkillers?|insulin|inhalers?)\b/i],
     ["Drinking water", /\b(water|canteen|hydration)\b/i],
-    ["Food", /\b(food|rations?|canned|cans?|snacks?|bars?|rice|bread|biscuits?|nuts|meals?|noodles|beans)\b/i],
+    ["Food", /\b(food|rations?|canned|cans?|snacks?|bars?|rice|bread|biscuits?|nuts|meals?|noodles|beans|chips|crisps|cookies?|granola|mres?)\b/i],
     ["Communication devices", /\b(radio|phone|walkie[- ]?talkie|whistle|flares?|satellite|chargers?|power ?bank|signal mirror)\b/i],
     ["Shelter", /\b(tent|tarp|shelter|sleeping bag|blankets?|bivvy|bivouac)\b/i],
     ["Clothing", /\b(jackets?|coats?|boots?|shoes?|gloves?|hats?|socks?|clothes|clothing|raincoat|poncho|scarf)\b/i],
     ["Transportation", /\b(car|bike|bicycle|motorcycle|boat|truck|vehicle|scooter|canoe)\b/i],
-    ["Tools and equipment", /\b(knife|axe|hatchet|rope|flashlight|torch|lighter|matches|multi[- ]?tool|lantern|batter(y|ies)|compass|maps?|tools?|crowbar|hammer|duct tape|backpack|bag)\b/i],
+    ["Tools and equipment", /\b(guns?|pistols?|handguns?|revolvers?|rifles?|shotguns?|firearms?|poles?|pipes?|rebar|knife|axe|hatchet|rope|flashlight|torch|lighter|matches|multi[- ]?tool|lantern|batter(y|ies)|compass|maps?|tools?|crowbar|hammer|duct tape|backpack|bag)\b/i],
   ];
 
   function inferCategory(name) {
@@ -69,7 +69,7 @@
 
   // Tools and gear you tell apart one by one (this crowbar, that flashlight) get their own
   // slot each, like equipment in a game. Consumables (water, food, batteries, rope) stack.
-  const UNIQUE_RE = /\b(crowbars?|knife|knives|axes?|hatchets?|machetes?|hammers?|wrench(es)?|multi[- ]?tools?|pliers|shovels?|spades?|saws?|screwdrivers?|flash ?lights?|torch(es)?|head ?lamps?|lanterns?|radios?|walkie[- ]?talkies?|phones?|compass(es)?|binoculars|backpacks?|rucksacks?|tents?|sleeping bags?|bicycles?|bikes?)\b/i;
+  const UNIQUE_RE = /\b(guns?|pistols?|handguns?|revolvers?|rifles?|shotguns?|firearms?|poles?|pipes?|rebar|crowbars?|knife|knives|axes?|hatchets?|machetes?|hammers?|wrench(es)?|multi[- ]?tools?|pliers|shovels?|spades?|saws?|screwdrivers?|flash ?lights?|torch(es)?|head ?lamps?|lanterns?|radios?|walkie[- ]?talkies?|phones?|compass(es)?|binoculars|backpacks?|rucksacks?|tents?|sleeping bags?|bicycles?|bikes?)\b/i;
   const MAX_UNIQUE_ADD = 20;
   const isUnique = (name) => UNIQUE_RE.test(String(name || ""));
 

@@ -12,11 +12,15 @@
     ["medicine", /\b(pills?|tablets?|medicine|medication|meds|aspirin|ibuprofen|paracetamol|antibiotics?|insulin|inhalers?|antiseptic|ointment|painkillers?|vitamins?|iodine|purif\w*)\b/i],
     ["water", /\b(water|bottles?|canteen|hydration|flask)\b/i],
     ["can", /\b(cans?|canned|tinned|tins?|beans|soup|tuna|sardines)\b/i],
+    ["chips", /\b(chips|crisps)\b/i],
+    ["granola", /\b(granola|(protein|energy|cereal|granola|snack) bars?)\b/i],
+    ["cookie", /\bcookies?\b/i],
     ["ration", /\b(rations?|bars?|mres?|snacks?|biscuits?|crackers?|nuts|rice|bread|noodles?|meals?|food|jerky|oats|chocolate|energy)\b/i],
     ["flashlight", /\b(flash ?lights?|torch(es)?|head ?lamps?|lanterns?)\b/i],
     ["phone", /\b(phones?|mobile|smartphone|satellite|gps)\b/i],
     ["battery", /\b(batter(y|ies)|cells?|power ?banks?|chargers?|aa|aaa)\b/i],
     ["rope", /\b(ropes?|cords?|paracord|twine|string|cable)\b/i],
+    ["gun", /\b(guns?|pistols?|handguns?|revolvers?|rifles?|shotguns?|firearms?)\b/i],
     ["knife", /\b(knife|knives|blades?|machete|axe|hatchet|saw)\b/i],
     ["radio", /\b(radios?|walkie[- ]?talkies?|transceiver|whistles?|flares?)\b/i],
     ["tent", /\b(tents?|tarps?|shelter|bivvy|bivouac|tarpaulin)\b/i],
@@ -28,6 +32,8 @@
     ["map", /\bmaps?\b/i],
     ["backpack", /\b(backpacks?|rucksacks?|bags?|packs?|duffel)\b/i],
     ["crowbar", /\b(crowbars?|pry ?bars?|prybars?|wrecking bars?)\b/i],
+    ["hammer", /\b((sledge ?)?hammers?|mallets?)\b/i],
+    ["pole", /\b(poles?|pipes?|rebar|steel bars?|metal bars?)\b/i],
     ["tool", /\b(wrench|hammer|multi[- ]?tools?|tools?|crowbar|pliers|screwdrivers?|shovel|spade|filters?|tape)\b/i],
     ["vehicle", /\b(car|bikes?|bicycles?|motorcycles?|scooters?|boats?|truck|vehicles?|canoe|kayak)\b/i],
   ];
@@ -51,6 +57,7 @@
     rope: "coiled rope", knife: "knife", tool: "wrench", radio: "radio", phone: "phone", tent: "tent",
     bedroll: "bedroll", jacket: "jacket", boots: "boots", lighter: "lighter", compass: "compass",
     map: "folded map", backpack: "backpack", vehicle: "bicycle", crate: "supply crate", crowbar: "crowbar",
+    gun: "handgun", hammer: "hammer", pole: "metal pole", chips: "bag of chips", granola: "granola bar", cookie: "cookies",
   };
 
   function keyFor(name, category) {
@@ -251,6 +258,48 @@
       <circle cx="17" cy="42" r="1.8" fill="#9aa3aa"/><circle cx="47" cy="42" r="1.8" fill="#9aa3aa"/>
       <path d="M17 42 L27 24 H43 L47 42 M27 24 L33 42 L43 24 M33 42 H17" fill="none" stroke="url(#ia-orange)" stroke-width="3" stroke-linejoin="round"/>
       <path d="M24 20 H31 M41 20 L44 16 H48" stroke="#1b1e21" stroke-width="2.6" stroke-linecap="round"/>`,
+    gun: `
+      <path d="M12 22 H52 Q54 22 54 24 V30 H12 Z" fill="url(#ia-dark)"/>
+      <path d="M16 23 V29 M19 23 V29 M22 23 V29" stroke="#0d0f11" stroke-width="1"/>
+      <path d="M14 30 H44 V35 H14 Z" fill="#1a1d20"/>
+      <path d="M15 34 H27 L24 54 Q23.5 56 21 56 H14 Q12 56 12.5 53 Z" fill="url(#ia-dark)"/>
+      <path d="M27 35 Q27 42 32 42 Q36 42 36 35" fill="none" stroke="#1a1d20" stroke-width="2.2"/>
+      <path d="M31 35 L30 40" stroke="#4b535a" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="50" y="20" width="2" height="2.4" fill="#2b3035"/><rect x="14" y="20" width="4" height="2.4" fill="#2b3035"/>
+      <path d="M13 24 H50" stroke="#fff" stroke-width="1" opacity=".3"/>`,
+    hammer: `
+      <path d="M14 56 L40 22" stroke="url(#ia-wood)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M14 56 L21 47" stroke="#1c1f22" stroke-width="7" stroke-linecap="round"/>
+      <path d="M30 12 L48 26 L44 31 L26 17 Z" fill="url(#ia-metal)"/>
+      <path d="M46 24 L53 29 L49 34 L42 29 Z" fill="url(#ia-metal-v)"/>
+      <path d="M30 12 Q24 8 21 11 M27 15 Q22 13 20 16" fill="none" stroke="url(#ia-metal)" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M31 14 L46 25.5" stroke="#fff" stroke-width="1" opacity=".55"/>`,
+    pole: `
+      <path d="M9 52 L55 12" stroke="url(#ia-metal)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M9 52 L17 45" stroke="#1c1f22" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M35 29.5 L38.5 26.5" stroke="#8a5a2b" stroke-width="6" opacity=".8"/>
+      <ellipse cx="55" cy="12" rx="2.6" ry="2" fill="#3a4046"/>
+      <path d="M11 49 L53 12.5" stroke="#fff" stroke-width="1.2" opacity=".5"/>`,
+    chips: `
+      <path d="M18 14 Q32 10 46 14 Q50 34 46 54 Q32 58 18 54 Q14 34 18 14 Z" fill="url(#ia-orange)"/>
+      <path d="M17 12 L47 12 L46 16 L18 16 Z" fill="#a85a10"/><path d="M17 56 L47 56 L46 52 L18 52 Z" fill="#a85a10"/>
+      <path d="M19 12 V16 M23 12 V16 M27 12 V16 M31 12 V16 M35 12 V16 M39 12 V16 M43 12 V16 M19 52 V56 M23 52 V56 M27 52 V56 M31 52 V56 M35 52 V56 M39 52 V56 M43 52 V56" stroke="#6b3500" stroke-width=".8"/>
+      <circle cx="32" cy="34" r="9" fill="#d4261c"/>
+      <ellipse cx="32" cy="34" rx="5.5" ry="3.8" fill="#f6d27a" transform="rotate(-18 32 34)"/>
+      <path d="M21 18 Q19 34 21 50" stroke="#fff" stroke-width="1.6" fill="none" opacity=".45"/>`,
+    granola: `
+      <rect x="10" y="26" width="44" height="14" rx="4" fill="url(#ia-olive)"/>
+      <path d="M8 25 H12 V41 H8 Z M52 25 H56 V41 H52 Z" fill="#2c3618"/>
+      <rect x="22" y="28.5" width="20" height="9" rx="1.5" fill="#f1e2b8"/>
+      <circle cx="27" cy="33" r="1.4" fill="#b07a3c"/><circle cx="31" cy="31.5" r="1.2" fill="#b07a3c"/><circle cx="35" cy="34" r="1.5" fill="#8a5a2b"/><circle cx="38" cy="32" r="1.1" fill="#b07a3c"/>
+      <path d="M12 28.5 H52" stroke="#c9d89a" stroke-width="1.2" opacity=".5"/>`,
+    cookie: `
+      <ellipse cx="38" cy="44" rx="18" ry="8" fill="#8a5a2b"/>
+      <ellipse cx="38" cy="42" rx="18" ry="8" fill="url(#ia-tan)"/>
+      <circle cx="32" cy="41" r="1.8" fill="#3b2414"/><circle cx="40" cy="39" r="1.6" fill="#3b2414"/><circle cx="45" cy="43" r="1.8" fill="#3b2414"/><circle cx="36" cy="45" r="1.5" fill="#3b2414"/>
+      <circle cx="24" cy="28" r="15" fill="#a9733d"/>
+      <circle cx="23" cy="27" r="15" fill="url(#ia-tan)"/>
+      <circle cx="18" cy="22" r="2" fill="#3b2414"/><circle cx="27" cy="20" r="1.8" fill="#3b2414"/><circle cx="29" cy="31" r="2" fill="#3b2414"/><circle cx="17" cy="33" r="1.7" fill="#3b2414"/><circle cx="23" cy="27" r="1.5" fill="#3b2414"/>`,
     crowbar: `
       <path d="M14 52 L44 16 Q47 12 51 12 Q55 12 57 15 Q58 17 56 18 Q53 16 50 17 Q48 18 47 20 L18 55 Z" fill="url(#ia-red)"/>
       <path d="M15.5 52.5 L45 17.5" stroke="#ff9c90" stroke-width="1.2" opacity=".7"/>

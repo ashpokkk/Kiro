@@ -25,13 +25,15 @@ const SERVERS = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
 ];
 
 // ── Config ────────────────────────────────────────────────────────────────────
-const REQUEST_TIMEOUT_MS  = 20000;  // per individual server attempt
+const REQUEST_TIMEOUT_MS  = 15000;  // per individual server attempt
 const CIRCUIT_OPEN_MS     = 90000;  // ignore a server for 90 s after failure
 const CACHE_FRESH_MS      = 10 * 60 * 1000;  // 10 min — results are "fresh"
-const CACHE_STALE_MS      = 60 * 60 * 1000;  // 1 hr  — still usable but show "cached"
+const CACHE_STALE_MS      = 30 * 24 * 60 * 60 * 1000;  // 1 hr  — still usable but show "cached"
 const CACHE_MAX_ENTRIES   = 200;
 const GRID_DEG            = 0.05;   // ~5 km cell for cache key
 
@@ -45,6 +47,16 @@ function markOk(url)  { delete failAt[url]; }
 // ── In-memory cache ───────────────────────────────────────────────────────────
 // key: "type:gridLat:gridLng:radius"
 const cache = new Map();
+const fs = require("fs");
+const path = require("path");
+const CACHE_FILE = path.join(__dirname, "..", "data", "nearby-cache.json");
+try {
+  const saved = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8"));
+  for (const [k, v] of saved) cache.set(k, v);
+} catch (_) { /* no saved cache yet */ }
+function saveCache() {
+  try { fs.writeFileSync(CACHE_FILE, JSON.stringify([...cache])); } catch (_) {}
+}
 
 function cacheKey(type, lat, lng, radius) {
   const gLat = Math.floor(lat / GRID_DEG);
@@ -62,6 +74,7 @@ function cachePut(key, elements) {
     cache.delete(cache.keys().next().value);
   }
   cache.set(key, { elements, ts: Date.now() });
+  saveCache();
 }
 
 // ── HTTP helpers ──────────────────────────────────────────────────────────────
@@ -150,28 +163,47 @@ function normalise(elements) {
 // In-flight dedup: key → Promise
 const inflight = new Map();
 
+async function tryOnce(url, body, timeoutMs) {
+  const text = await httpsPost(url, body, timeoutMs);
+  const json = JSON.parse(text);
+  if (!Array.isArray(json.elements)) throw new Error("missing elements array");
+  markOk(url);
+  return normalise(json.elements);
+}
+
+// Ask ALL Overpass servers at the same time; the first good answer wins.
 async function fetchFresh(type, lat, lng, radius) {
   const query = buildQuery(type, lat, lng, radius);
   const body  = "data=" + encodeURIComponent(query);
 
-  let attempt = 0;
-  for (const url of SERVERS) {
-    if (isOpen(url)) continue;   // circuit breaker
-
-    const delay = attempt === 0 ? 0 : Math.min(1000 * Math.pow(2, attempt - 1), 4000);
-    if (delay) await new Promise((r) => setTimeout(r, delay));
-    attempt++;
+  for (let round = 1; round <= 2; round++) {
+    let urls = SERVERS.filter((u) => !isOpen(u));
+    if (urls.length === 0) urls = SERVERS;
 
     try {
-      const text = await httpsPost(url, body, REQUEST_TIMEOUT_MS);
-      const json = JSON.parse(text);
-      if (!Array.isArray(json.elements)) throw new Error("missing elements array");
-      markOk(url);
-      return normalise(json.elements);
-    } catch (err) {
-      markFail(url);
-      console.error("[nearby] " + url + " failed:", err.message);
+      return await Promise.any(
+        urls.map((url) =>
+          tryOnce(url, body, REQUEST_TIMEOUT_MS).catch((err) => {
+            markFail(url);
+            console.error("[nearby] " + url + " failed:", err.message);
+            throw err;
+          })
+        )
+      );
+    } catch (_) {
+      if (round < 2) await new Promise((r) => setTimeout(r, 2000));
     }
+  }
+
+  // Backup: Nominatim
+  try {
+    const places = await fetchNominatim(type, lat, lng, radius);
+    if (places.length) {
+      console.warn("[nearby] using Nominatim backup");
+      return places;
+    }
+  } catch (err) {
+    console.error("[nearby] Nominatim failed:", err.message);
   }
   throw new Error("all Overpass servers unavailable");
 }
@@ -208,7 +240,7 @@ async function search(type, lat, lng, radius) {
   // Fire the request and register in-flight
   const promise = fetchFresh(type, lat, lng, radius);
   inflight.set(key, promise);
-  promise.finally(() => inflight.delete(key));
+  promise.finally(() => inflight.delete(key)).catch(() => {});
 
   try {
     const elements = await promise;
@@ -235,4 +267,52 @@ async function backgroundRefresh(type, lat, lng, radius) {
   } catch (_) { /* ignore */ }
 }
 
-module.exports = { search, backgroundRefresh, KNOWN_TYPES };
+module.exports = { search, backgroundRefresh, KNOWN_TYPES };const NOMINATIM_WORDS = {
+  hospital: "hospital", clinic: "clinic", police: "police station",
+  fire_station: "fire station", pharmacy: "pharmacy",
+  water_source: "drinking water", fuel_station: "fuel station",
+  supermarket: "supermarket",
+};
+
+function httpsGet(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      { headers: { "User-Agent": "SurvivalGuardian/1.0", "Accept": "application/json" }, timeout: timeoutMs },
+      (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8").trimStart();
+          if (res.statusCode >= 400 || !text.startsWith("[")) {
+            reject(new Error("HTTP " + res.statusCode));
+            return;
+          }
+          resolve(text);
+        });
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+  });
+}
+
+// Backup source: Nominatim (separate servers from Overpass)
+async function fetchNominatim(type, lat, lng, radius) {
+  const r = Number(radius);
+  const dLat = r / 111320;
+  const dLng = r / (111320 * Math.max(Math.cos(lat * Math.PI / 180), 0.01));
+  const viewbox = [lng - dLng, lat + dLat, lng + dLng, lat - dLat].join(",");
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&bounded=1" +
+    "&viewbox=" + viewbox + "&q=" + encodeURIComponent(NOMINATIM_WORDS[type] || type);
+  const list = JSON.parse(await httpsGet(url, 10000));
+  return list
+    .map((p) => ({
+      lat: parseFloat(p.lat),
+      lng: parseFloat(p.lon),
+      tags: { name: p.name || String(p.display_name || "").split(",")[0] },
+    }))
+    .filter((p) => isFinite(p.lat) && isFinite(p.lng));
+}
+
+

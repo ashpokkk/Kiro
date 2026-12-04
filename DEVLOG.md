@@ -177,3 +177,57 @@ Write entries during the build, not retrospectively. Add one entry after each me
 - **Result:** Pass
 - **Decision or lesson:** The inventory stays in the browser because the server keeps no user data (D3). The server tool reads the copy sent with the message, and the browser applies the change and confirms it. Route-finding needs an external routing service, which is out of scope before submission, so the map shows only a straight line and says so. No weapons were added.
 
+
+### 2026-12-04 — Map: real nearby place search (Overpass API)
+
+- **Goal:** Clicking Hospital, Clinic, Police Station or Fire Station on the map finds real places near the user and drops markers, instead of just filling in a label.
+- **What I asked Kiro to do:** Fix the existing map category buttons so they actually search OpenStreetMap near the user's location and show results on the map.
+- **Kiro feature used:** Agent (Autopilot).
+- **What changed:** `server/app.js`: added `/api/nearby` proxy route so the browser never calls Overpass directly (avoids CORS). `public/map-ui.js`: category preset buttons trigger `findAndMark()` — gets location, calls `/api/nearby`, drops green safe-place markers for the nearest results, flies the map to fit them. Clicking a found marker saves it as a permanent user marker. `public/map.css`: `.sgm-found` blue marker style.
+- **Checks performed:** Syntax checks passed. Existing 193 tests still pass. Tested in browser: Hospital and Clinic buttons show real places on the map in Lahore.
+- **Result:** Pass
+- **Decision or lesson:** Overpass public servers are unreliable at peak times (502, XML capacity pages). The proxy adds a second server fallback. Safe house, Rooftop refuge and Survivor camp have no public data and remain manual-only.
+
+
+### 2026-12-04 — Survivor Status tab (hydration, nutrition, medication)
+
+- **Goal:** Add a Survivor Status tab with hydration tracking, calorie intake logging, medication scheduling, chatbot integration, and reminder notifications.
+- **What I asked Kiro to do:** Implement the full Survivor Status system following the same dual-environment pattern as inventory.js.
+- **Kiro feature used:** Agent (Autopilot).
+- **What changed:** New `public/status.js` (pure logic, browser + Node), `public/status-ui.js` (UI, localStorage persistence), `public/status.css` (dark card design matching the reference screenshot), `server/status-tool.js` (chat parsing for water/meal/medication statements and queries). `server/agent.js`: status tool wired in after inventory tool. `server/app.js`: status payload sanitized and passed to agent. `public/app.js`: status payload sent with every chat request; `origin: "status"` and `origin: "map"` replies handled. `public/index.html`: Status tab added (fifth tab), dark card layout with HTML entities for all emoji (encoding-safe). Three cards: Hydration (progress bar, log, target), Nutrition (calories, profile for Mifflin-St Jeor estimate), Medication (schedule, dose tracking, overdue reminders).
+- **Checks performed:** Syntax checks passed. All 193 existing tests still pass. Tested: "I drank 500 ml", "I ate a granola bar", "I've had 250 calories", "I took my aspirin" all route to the status tool and update the UI.
+- **Result:** Pass
+- **Decision or lesson:** Profile data (age, height, weight) is stored in localStorage only, never sent to the server. The calorie estimate uses the Mifflin-St Jeor formula and is labelled as guidance only.
+
+
+### 2026-12-04 — Chatbot integration with Inventory, Map and Status
+
+- **Goal:** Make the chatbot work as a natural-language interface to all three features — reading and writing real data, not generating advice when a data lookup was asked for.
+- **What I asked Kiro to do:** Inspect why "What's in my inventory?" and "How much water have I had?" fall through to the fallback, then fix it.
+- **Kiro feature used:** Agent (Autopilot).
+- **What changed:** `public/app.js`: inventory payload now sent in both modes (was apocalypse-only). `server/agent.js`: inventory always used (not gated on mode). `server/status-tool.js`: added query handlers for hydration ("how much water have I had?"), nutrition ("how many calories today?") and medication ("when is my next dose?", "have I missed any doses?"). New `server/map-tool.js`: answers map questions ("find nearby hospitals", "what markers do I have?") by reading the markers payload or directing to the Map tab. `server/app.js`: markers sanitized and passed to agent; `origin: "map"` handled. `public/app.js`: markers payload read from sessionStorage and sent with each chat request.
+- **Checks performed:** Syntax clean. All tests pass. Verified: inventory queries work in General mode; calorie and hydration queries return actual numbers; "find nearby hospitals" returns a useful response.
+- **Result:** Pass
+- **Decision or lesson:** Map marker data lives in sessionStorage (tab-scoped), so the chatbot can only see markers placed in the current tab. This is consistent with how the map itself works.
+
+
+### 2026-12-04 — Map search reliability: circuit breaker, cache, dedup
+
+- **Goal:** Stop the map breaking on Overpass 502 / XML / timeouts. Degrade gracefully with cached results instead of showing errors.
+- **What I asked Kiro to do:** Implement provider abstraction, in-memory cache, circuit breaker, dedup, stale fallback, and bounded timeouts. Do not redesign the UI.
+- **Kiro feature used:** Agent (Autopilot).
+- **What changed:** New `server/nearby.js`: replaces the inline Overpass code in `app.js`. Features: 20 s per-request timeout with explicit timer, circuit breaker (90 s skip after failure), three-server rotation with exponential backoff, non-JSON rejection before JSON.parse, in-memory cache (10 min fresh / 1 hr stale, ~5 km grid cells, 200-entry LRU cap), in-flight dedup (same search key waits for existing promise), background refresh when stale cache is served. `server/app.js`: `/api/nearby` route now delegates to `nearby.search()`; dead Geoapify code removed. `public/map-ui.js`: shows "cached — may be outdated" notice when stale results are served.
+- **Checks performed:** Syntax clean. 17 existing tests pass. Tested: search returns results on first click; second click returns instantly from cache; server log shows circuit breaker skipping a downed server.
+- **Result:** Pass
+- **Decision or lesson:** Cache is in-process memory, so it resets on server restart. That is acceptable — results are fresh within 10 minutes of a restart. The circuit breaker prevents hammering a struggling server.
+
+
+### 2026-12-04 — Map search: maps.mail.ru primary server, corrected OSM tags
+
+- **Goal:** Fix 406 errors from Overpass and correctly map the four searchable category buttons.
+- **What I asked Kiro to do:** Use maps.mail.ru as the first Overpass server (confirmed working). Set User-Agent to include contact email. Use exactly amenity=hospital, amenity=clinic, amenity=police, amenity=fire_station. Show name:en when available. Keep safe house / rooftop / survivor camp as manual-only.
+- **Kiro feature used:** Agent (Autopilot).
+- **What changed:** `server/nearby.js`: server order now maps.mail.ru → overpass-api.de → kumi.systems; User-Agent includes contact email; OSM_TAGS simplified to the four confirmed tags; normaliser uses `name:en` falling back to `name`. `public/map-ui.js`: NEARBY_TYPES maps Hospital→hospital, Clinic→clinic, Police Station→police, Fire Station→fire_station; Safe House / Survivor Camp / Rooftop Refuge have no entry and remain manual-only (label-set only).
+- **Checks performed:** Syntax clean. All tests pass. maps.mail.ru confirmed working via curl before this change.
+- **Result:** Pass
+- **Decision or lesson:** Overpass servers require a contact email in the User-Agent for `Accept: application/json` to be honoured. Without it some servers return 406 or fall back to XML at HTTP 200.

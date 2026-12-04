@@ -3,9 +3,11 @@
 // Three.js loads only the first time a 3D item is opened. One renderer is reused.
 // It draws only while something moves: the short arrival turn, or while the user drags.
 // Without WebGL, or for items with no 3D model, the drawn SVG stays (inventory-ui.js).
-// window.SG3D = { has(key), show(stage, key) -> Promise<boolean> }
+// window.SG3D = { has(key), show(stage, key, itemId) -> Promise<boolean> }
 (function () {
-  const KEYS = ["water", "can", "first-aid", "flashlight", "battery", "rope", "crowbar"];
+  // Models come from the registry in item3d-models.js.
+  const REG = window.SG3DModels;
+  const hasModel = (key) => !!(REG && REG.get(key));
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let libs = null; // Promise of { THREE, RoomEnvironment, RoundedBoxGeometry }
@@ -75,7 +77,7 @@
     return { L, THREE, renderer, scene, camera, rim, pivot, rotY: -0.5, rotX: 0.12, velY: 0, dragging: false };
   }
 
-  // ---------- Models (about 2 units tall, resting on y = -1) ----------
+  // ---------- Models (registry in item3d-models.js) ----------
   function build(key) {
     const { THREE, RoundedBoxGeometry } = ctx.L;
     const g = new THREE.Group();
@@ -88,79 +90,12 @@
       return m;
     };
     const V = (x, y) => new THREE.Vector2(x, y);
-
-    if (key === "water") {
-      const profile = [V(0, -1), V(0.42, -1), V(0.47, -0.92), V(0.47, -0.2), V(0.43, -0.12), V(0.47, -0.04), V(0.47, 0.42), V(0.3, 0.66), V(0.17, 0.78), V(0.17, 0.86), V(0, 0.86)];
-      add(new THREE.LatheGeometry(profile, 48), new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.06, transmission: 0.92, thickness: 0.6, ior: 1.45, transparent: true, opacity: 0.55 }));
-      const water = profile.slice(0, 7).map((p) => V(Math.max(0, p.x - 0.03), p.y + 0.02));
-      water.push(V(0, 0.42));
-      add(new THREE.LatheGeometry(water, 40), new THREE.MeshPhysicalMaterial({ color: 0x3aa8f0, roughness: 0.1, transmission: 0.6, thickness: 1, transparent: true, opacity: 0.6 }));
-      add(new THREE.CylinderGeometry(0.2, 0.2, 0.2, 32), std(0x1d6fd6, 0.4, 0), 0, 0.96, 0);
-      add(new THREE.CylinderGeometry(0.48, 0.48, 0.42, 48, 1, true), std(0xf4fbff, 0.5, 0, { side: THREE.DoubleSide }), 0, -0.52, 0);
-      add(new THREE.CylinderGeometry(0.485, 0.485, 0.08, 48, 1, true), std(0x2a8fd6, 0.5, 0, { side: THREE.DoubleSide }), 0, -0.5, 0);
-    } else if (key === "can") {
-      const metal = std(0xd8dde1, 0.28, 1);
-      add(new THREE.CylinderGeometry(0.62, 0.62, 1.7, 56), metal, 0, -0.15, 0);
-      add(new THREE.CylinderGeometry(0.625, 0.625, 1.12, 56, 1, true), std(0xc8231a, 0.45, 0.1, { side: THREE.DoubleSide }), 0, -0.15, 0);
-      add(new THREE.CylinderGeometry(0.628, 0.628, 0.18, 56, 1, true), std(0xfff1d0, 0.6, 0, { side: THREE.DoubleSide }), 0, -0.15, 0);
-      const rimGeo = new THREE.TorusGeometry(0.6, 0.035, 12, 56);
-      [0.7, -1.0].forEach((y) => { const r = add(rimGeo, metal, 0, y, 0); r.rotation.x = Math.PI / 2; });
-      for (let i = 0; i < 3; i++) { const r = add(new THREE.TorusGeometry(0.61, 0.012, 8, 56), metal, 0, -0.85 + i * 0.05, 0); r.rotation.x = Math.PI / 2; }
-    } else if (key === "first-aid") {
-      add(new RoundedBoxGeometry(1.9, 1.3, 0.75, 5, 0.14), std(0xd3261c, 0.42, 0.05), 0, -0.35, 0);
-      add(new RoundedBoxGeometry(1.92, 0.08, 0.77, 2, 0.03), std(0x7a0d09, 0.5, 0), 0, 0.08, 0);
-      const white = std(0xffffff, 0.35, 0);
-      add(new THREE.BoxGeometry(0.62, 0.2, 0.04), white, 0, -0.4, 0.39);
-      add(new THREE.BoxGeometry(0.2, 0.62, 0.04), white, 0, -0.4, 0.39);
-      const handle = add(new THREE.TorusGeometry(0.32, 0.06, 12, 32, Math.PI), std(0x222629, 0.5, 0.3), 0, 0.32, 0);
-      handle.rotation.y = 0;
-      [-0.62, 0.62].forEach((x) => add(new THREE.BoxGeometry(0.18, 0.12, 0.06), std(0xc9ced2, 0.25, 1), x, 0.12, 0.38));
-    } else if (key === "flashlight") {
-      const body = new THREE.Group();
-      const add2 = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; body.add(m); return m; };
-      add2(new THREE.CylinderGeometry(0.22, 0.22, 1.6, 40), std(0x2b3035, 0.55, 0.4), -0.3);
-      for (let i = 0; i < 6; i++) { const r = add2(new THREE.TorusGeometry(0.225, 0.02, 8, 40), std(0x15181a, 0.7, 0.2), -0.85 + i * 0.12); r.rotation.x = Math.PI / 2; }
-      add2(new THREE.CylinderGeometry(0.36, 0.23, 0.5, 40), std(0xbfc6cc, 0.22, 1), 0.75);
-      add2(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 40), std(0xfff3b0, 0.1, 0, { emissive: 0xffe16b, emissiveIntensity: 2.2 }), 1.01);
-      add2(new THREE.BoxGeometry(0.1, 0.16, 0.08), std(0xe9661b, 0.5, 0), 0.25).position.z = 0.22;
-      add2(new THREE.CylinderGeometry(0.2, 0.22, 0.1, 40), std(0x15181a, 0.6, 0.3), -1.12);
-      body.rotation.z = -Math.PI / 2;
-      body.position.y = -0.62;
-      g.add(body);
-      const beam = new THREE.PointLight(0xffe7a0, 2.5, 3);
-      beam.position.set(1.3, -0.62, 0);
-      g.add(beam);
-    } else if (key === "battery") {
-      add(new THREE.CylinderGeometry(0.42, 0.42, 1.7, 48), std(0x1b1e21, 0.4, 0.5), 0, -0.15, 0);
-      add(new THREE.CylinderGeometry(0.425, 0.425, 0.55, 48, 1, true), std(0xd9902e, 0.3, 0.9, { side: THREE.DoubleSide }), 0, 0.42, 0);
-      add(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24), std(0xe6eaed, 0.2, 1), 0, 0.76, 0);
-      add(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 40), std(0xa7b0b8, 0.25, 1), 0, -1.0, 0);
-    } else if (key === "crowbar") {
-      // A painted steel bar: a long shaft, the hooked claw at one end, the flat chisel at the other.
-      const paint = std(0xc0251b, 0.45, 0.35);
-      const steel = std(0xb9c0c6, 0.3, 1);
-      const pts = [new THREE.Vector3(-1.4, -0.92, 0), new THREE.Vector3(0.9, -0.92, 0), new THREE.Vector3(1.25, -0.86, 0), new THREE.Vector3(1.45, -0.62, 0), new THREE.Vector3(1.38, -0.4, 0), new THREE.Vector3(1.18, -0.36, 0)];
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.07, 14, false), paint);
-      const chisel = add(new THREE.BoxGeometry(0.28, 0.05, 0.16), steel, -1.52, -0.94, 0);
-      chisel.rotation.z = 0.18;
-      const claw = add(new THREE.BoxGeometry(0.06, 0.16, 0.18), steel, 1.17, -0.33, 0);
-      claw.rotation.z = 0.5;
-      g.rotation.z = 0.12;
-    } else if (key === "rope") {
-      const pts = [];
-      for (let i = 0; i <= 260; i++) {
-        const t = i / 260;
-        const a = t * Math.PI * 2 * 4.2;
-        const r = 0.25 + t * 0.7;
-        pts.push(new THREE.Vector3(Math.cos(a) * r, -0.86 + Math.sin(t * Math.PI * 9) * 0.03, Math.sin(a) * r));
-      }
-      pts.push(new THREE.Vector3(1.25, -0.9, 0.35), new THREE.Vector3(1.45, -0.94, 0.75));
-      const tube = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 900, 0.07, 10, false), std(0x8f6530, 0.9, 0));
-      tube.receiveShadow = true;
-      g.scale.setScalar(0.95);
-    }
+    REG.get(key).build({ THREE, RoundedBoxGeometry, g, std, add, V });
     return g;
   }
+
+  // Starting tilt toward the camera for a model (some read better from above).
+  const viewRotX = (key) => { const v = REG.get(key).view; return v && typeof v.rotX === "number" ? v.rotX : 0.12; };
 
   function dispose(group) {
     group.traverse((o) => {
@@ -250,7 +185,7 @@
 
   // itemId: a different item (even with the same model) plays the arrival again.
   async function show(stage, key, itemId) {
-    if (!KEYS.includes(key) || !webglOk()) return false;
+    if (!hasModel(key) || !webglOk()) return false;
     let L;
     try { L = await load(); } catch (_) { return false; }
     if (!stage.isConnected) return false;
@@ -262,10 +197,10 @@
       current = { key, group: build(key), stage };
       ctx.pivot.add(current.group);
       ctx.rotY = -0.5;
-      ctx.rotX = 0.12;
+      ctx.rotX = viewRotX(key);
       current.isNew = true;
     }
-    if (current.itemId !== itemId) { current.itemId = itemId; current.isNew = true; ctx.rotY = -0.5; ctx.rotX = key === "rope" ? 0.55 : 0.12; } // rope: seen from above
+    if (current.itemId !== itemId) { current.itemId = itemId; current.isNew = true; ctx.rotY = -0.5; ctx.rotX = viewRotX(key); }
     current.stage = stage;
     ctx.rim.color.set(document.body.classList.contains("theme-outbreak") ? 0x5dffb4 : 0xffb35c);
     stage.prepend(ctx.renderer.domElement);
@@ -273,11 +208,12 @@
     stage.tabIndex = 0;
     stage.setAttribute("aria-label", "3D view. Drag, or use the left and right arrow keys, to turn it.");
     stage.classList.add("has-3d");
+    stage.dataset.model = key; // which model is showing (used by tests and styling)
     fit(stage);
     if (current.isNew) { current.isNew = false; arrive(); } else draw();
     return true;
   }
 
   window.addEventListener("resize", () => { if (ctx && current && current.stage.isConnected) { fit(current.stage); draw(); } });
-  window.SG3D = { has: (key) => KEYS.includes(key), show };
+  window.SG3D = { has: hasModel, show };
 })();
