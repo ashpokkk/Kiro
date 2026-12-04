@@ -222,27 +222,20 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
     res.json(knowledge.all());
   });
 
-  // Proxy for nearby place searches. Uses Geoapify when GEOAPIFY_KEY is set,
-  // otherwise falls back to Overpass (free, no key required).
+  // Proxy for nearby place searches via Overpass (OSM, no key required).
   app.get("/api/nearby", async (req, res) => {
     const { type, lat, lng, radius } = req.query;
     const latN = parseFloat(lat);
     const lngN = parseFloat(lng);
     const radN = Math.min(parseInt(radius, 10) || 5000, 20000);
 
-    if (!ALLOWED_TYPES[type] && !OVERPASS_TAGS[type]) return res.status(400).json({ error: "unknown type" });
+    if (!OVERPASS_TAGS[type]) return res.status(400).json({ error: "unknown type" });
     if (!isFinite(latN) || !isFinite(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
       return res.status(400).json({ error: "invalid coordinates" });
     }
 
-    const apiKey = process.env.GEOAPIFY_KEY;
     try {
-      let elements;
-      if (apiKey) {
-        elements = await geoapifyNearby(apiKey, ALLOWED_TYPES[type] || "building", latN, lngN, radN);
-      } else {
-        elements = await overpassNearby(type, latN, lngN, radN);
-      }
+      const elements = await overpassNearby(type, latN, lngN, radN);
       return res.json({ elements });
     } catch (e) {
       console.error("nearby proxy error:", e.message);
