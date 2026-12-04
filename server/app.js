@@ -1,11 +1,55 @@
 // Builds the Express app. server/index.js starts it; tests build their own with small limits.
 const path = require("path");
 const express = require("express");
+const https = require("https");
 const { runAgent, safetyReply } = require("./agent");
 const { sanitizeInventory } = require("./inventory");
 const { sanitizeHistory, sanitizeUrgency } = require("./session");
 const { createRateLimiter, envInt } = require("./ratelimit");
 const knowledge = require("./knowledge");
+
+// Allowed OSM amenity/healthcare tag combos for the nearby-search proxy.
+// Keeping this list server-side prevents the client from querying arbitrary tags.
+const ALLOWED_QUERIES = {
+  hospital:        [["amenity","hospital"],["healthcare","hospital"]],
+  clinic:          [["amenity","clinic"],["amenity","doctors"],["healthcare","clinic"]],
+  "fire_station":  [["amenity","fire_station"]],
+  "rooftop":       [["building","roof"],["building","yes"],["roof:shape","flat"]],
+};
+
+function buildOverpassQuery(key, lat, lng, radius) {
+  const pairs = ALLOWED_QUERIES[key];
+  if (!pairs) return null;
+  const around = `(around:${radius},${lat},${lng})`;
+  const parts = pairs.map(([k,v]) => `nwr["${k}"="${v}"]${around};`).join("");
+  return `[out:json][timeout:20];(${parts});out center tags 60;`;
+}
+
+function httpsPost(url, body) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const data = Buffer.from(body, "utf8");
+    const req = https.request(
+      { hostname: u.hostname, path: u.pathname + u.search, method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded",
+                   "Content-Length": data.length, "User-Agent": "SurvivalGuardian/1.0" } },
+      (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(Buffer.concat(chunks).toString("utf8"));
+          } else {
+            reject(new Error("upstream HTTP " + res.statusCode));
+          }
+        });
+      }
+    );
+    req.on("error", reject);
+    req.write(data);
+    req.end();
+  });
+}
 
 const MODES = ["general", "apocalypse"];
 const MAX_MESSAGE_LENGTH = 2000;
@@ -48,6 +92,36 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
 
   app.get("/api/knowledge", (req, res) => {
     res.json(knowledge.all());
+  });
+
+  // Proxy for OpenStreetMap Overpass queries. The browser can't call Overpass directly
+  // due to CORS on some deployments. This validates the query type and forwards it.
+  app.get("/api/nearby", async (req, res) => {
+    const { type, lat, lng, radius } = req.query;
+    const latN = parseFloat(lat);
+    const lngN = parseFloat(lng);
+    const radN = Math.min(parseInt(radius, 10) || 5000, 20000);
+    if (!ALLOWED_QUERIES[type]) return res.status(400).json({ error: "unknown type" });
+    if (!isFinite(latN) || !isFinite(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
+      return res.status(400).json({ error: "invalid coordinates" });
+    }
+    const query = buildOverpassQuery(type, latN, lngN, radN);
+    const servers = [
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter",
+    ];
+    let lastErr = null;
+    for (const url of servers) {
+      try {
+        const body = await httpsPost(url, "data=" + encodeURIComponent(query));
+        const json = JSON.parse(body);
+        return res.json({ elements: Array.isArray(json.elements) ? json.elements : [] });
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    console.error("nearby proxy error:", lastErr && lastErr.message);
+    res.status(502).json({ error: "overpass unavailable" });
   });
 
   app.post("/api/chat", express.json({ limit: MAX_BODY }), async (req, res) => {

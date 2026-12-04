@@ -1,4 +1,4 @@
-/* Map screen. Tiles are OpenStreetMap, darkened with a CSS filter to match each theme.
+﻿/* Map screen. Tiles are OpenStreetMap, darkened with a CSS filter to match each theme.
    Marker colors always come with a text label (legend, list, details), never color alone.
    Animations stop under prefers-reduced-motion (rule at the end of base.css). */
 
@@ -204,3 +204,11 @@ body.theme-outbreak .leaflet-tooltip { font-family: var(--font-mono); border-rad
   .mapdeck { grid-template-columns: minmax(0, 1fr); }
   .map { height: 52vh; }
 }
+
+/* Real places found nearby in OpenStreetMap data (not placed by the user). */
+.sgm-found { --c: #0a84ff; }
+.sgm-found .sgm-pin { border-radius: 50%; }
+
+
+/* Preset buttons that trigger a real-world nearby search get a subtle location pin prefix */
+.map-preset.is-nearby::before { content: "\1F4CD  "; font-size: 0.75em; }
