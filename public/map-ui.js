@@ -492,7 +492,11 @@
       const name = p.tags.name || p.tags["name:en"] || label + (i > 0 ? " " + (i + 1) : "");
       // Show a found-icon on the map (not a saved user marker yet)
       const lm = L.marker([p.lat, p.lng], {
-        icon: foundIcon(),
+        icon: L.divIcon({
+        className: "sgm-wrap",
+        html: '<span class="sgm sgm-safe"><span class="sgm-ring"></span><span class="sgm-pin"></span></span>',
+        iconSize: [30, 30], iconAnchor: [15, 15],
+      }),
         title: name,
         keyboard: true,
         riseOnHover: true,
