@@ -224,10 +224,120 @@
       <!-- ============ Survivor Status ============ -->
       <section id="view-status" class="view" role="tabpanel" aria-labelledby="tab-status" hidden>
         <div id="status-notif" class="status-notif-area" aria-live="polite" aria-atomic="false"></div>
-        <div class="status-grid">
+        <div class="status-cards">
 
-          <!-- Hydration -->
-          <section class="card status-card" aria-labelledby="hyd-heading">
+          <!-- Hydration card -->
+          <div class="sc" id="sc-hydration">
+            <div class="sc-emoji" aria-hidden="true">🍶</div>
+            <div class="sc-header"><span class="sc-header-icon">💧</span> Hydration</div>
+            <button type="button" class="sc-btn" id="hyd-toggle-btn"><span>＋</span> Add Water</button>
+            <div class="sc-value" id="hyd-consumed">0 / 2.0 L</div>
+            <div class="sc-bar-wrap">
+              <div class="sc-bar" role="progressbar" aria-label="Hydration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="sc-bar-fill" id="hyd-bar" style="width:0%"></div>
+              </div>
+              <span class="sc-remaining" id="hyd-remaining">2.0 L left</span>
+            </div>
+            <p class="sc-warn" id="hyd-warn" hidden></p>
+            <div class="sc-panel" id="hyd-panel">
+              <div class="sc-form-row">
+                <input id="hyd-water-input" class="sc-input sc-input-narrow" type="number" inputmode="numeric" min="1" max="5000" placeholder="ml" aria-label="Water amount in ml" />
+                <button type="button" id="hyd-water-btn" class="sc-submit">Log</button>
+              </div>
+              <div class="sc-form-row">
+                <input id="hyd-target-input" class="sc-input" type="number" inputmode="numeric" min="100" max="20000" placeholder="Daily target (ml)" aria-label="Daily water target in ml" />
+                <button type="button" id="hyd-target-btn" class="sc-submit">Set target</button>
+              </div>
+              <ul id="hyd-log" class="sc-log" aria-label="Today's water log"></ul>
+            </div>
+          </div>
+
+          <!-- Nutrition card -->
+          <div class="sc" id="sc-nutrition">
+            <div class="sc-emoji" aria-hidden="true">🥫</div>
+            <div class="sc-header"><span class="sc-header-icon">🌾</span> Nutrition</div>
+            <button type="button" class="sc-btn" id="nut-toggle-btn"><span>＋</span> Add Food</button>
+            <div class="sc-value" id="nut-consumed">0 / — kcal</div>
+            <div class="sc-bar-wrap">
+              <div class="sc-bar" role="progressbar" aria-label="Nutrition" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="sc-bar-fill bar-orange" id="nut-bar" style="width:0%"></div>
+              </div>
+              <span class="sc-remaining orange" id="nut-remaining">— kcal left</span>
+            </div>
+            <div class="sc-panel" id="nut-panel">
+              <div class="sc-form-row">
+                <input id="nut-meal-label" class="sc-input sc-input-wide" type="text" maxlength="60" placeholder="What did you eat?" autocomplete="off" />
+                <input id="nut-meal-kcal" class="sc-input sc-input-narrow" type="number" inputmode="numeric" min="1" max="9999" placeholder="kcal" aria-label="Calories" />
+                <button type="button" id="nut-meal-btn" class="sc-submit">Log</button>
+              </div>
+              <p id="nut-error" class="sc-error" role="alert"></p>
+              <ul id="nut-log" class="sc-log" aria-label="Today's food log"></ul>
+              <details style="margin-top:8px">
+                <summary style="font-size:0.8rem;color:var(--muted);cursor:pointer">Set profile for calorie target</summary>
+                <div class="profile-grid" style="margin-top:6px">
+                  <label for="prof-age">Age</label>
+                  <input id="prof-age" class="sc-input" type="number" inputmode="numeric" min="10" max="120" placeholder="years" />
+                  <label for="prof-height">Height</label>
+                  <input id="prof-height" class="sc-input" type="number" inputmode="numeric" min="50" max="300" placeholder="cm" />
+                  <label for="prof-weight">Weight</label>
+                  <input id="prof-weight" class="sc-input" type="number" inputmode="decimal" min="10" max="500" placeholder="kg" />
+                  <label for="prof-sex">Sex</label>
+                  <select id="prof-sex" class="sc-input">
+                    <option value="">—</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                  </select>
+                  <label for="prof-activity">Activity</label>
+                  <select id="prof-activity" class="sc-input">
+                    <option value="sedentary">Sedentary</option>
+                    <option value="light">Lightly active</option>
+                    <option value="moderate" selected>Moderately active</option>
+                    <option value="active">Active</option>
+                    <option value="very active">Very active</option>
+                  </select>
+                </div>
+                <button type="button" id="prof-save" class="sc-submit" style="margin-top:6px">Save profile</button>
+                <p id="prof-note" class="sc-error" style="color:var(--muted)"></p>
+              </details>
+            </div>
+          </div>
+
+          <!-- Medication card -->
+          <div class="sc" id="sc-medication">
+            <div class="sc-emoji" aria-hidden="true">💊</div>
+            <div class="sc-header"><span class="sc-header-icon">💊</span> Medication</div>
+            <button type="button" class="sc-btn" id="med-toggle-btn"><span>📅</span> View Schedule</button>
+            <div class="sc-value" id="med-summary">— taken · — upcoming</div>
+            <div class="sc-bar-wrap">
+              <div class="sc-bar" role="progressbar" aria-label="Medication" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="sc-bar-fill bar-green" id="med-bar" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="sc-med-chips" id="med-chips">
+              <div class="sc-chip">
+                <span class="sc-chip-icon">✅</span>
+                <div><div class="sc-chip-label">Taken Today</div><div class="sc-chip-val" id="med-taken-count">0 doses</div></div>
+              </div>
+              <div class="sc-chip">
+                <span class="sc-chip-icon">🕐</span>
+                <div><div class="sc-chip-label">Next Dose</div><div class="sc-chip-val" id="med-next-dose">—</div></div>
+              </div>
+            </div>
+            <div class="sc-panel" id="med-panel">
+              <div class="sc-form-row">
+                <input id="med-name" class="sc-input sc-input-wide" type="text" maxlength="60" placeholder="Medication name" autocomplete="off" />
+                <input id="med-dosage" class="sc-input" type="text" maxlength="60" placeholder="Dosage (e.g. 500 mg)" autocomplete="off" />
+              </div>
+              <div class="sc-form-row">
+                <input id="med-times" class="sc-input sc-input-wide" type="text" placeholder="Times e.g. 08:00, 20:00" />
+                <button type="button" id="med-add-btn" class="sc-submit">Add</button>
+              </div>
+              <p id="med-error" class="sc-error" role="alert"></p>
+              <ul id="med-list" class="sc-log med-schedule" aria-label="Medication schedule"></ul>
+            </div>
+          </div>
+
+        </div>
             <h2 class="card-title" id="hyd-heading" data-t-general="Hydration" data-t-apocalypse="Water intake">Hydration</h2>
             <p class="panel-note">Log your water intake and track your daily target.</p>
             <div class="status-row">

@@ -1,188 +1,279 @@
-/* Survivor Status tab styles. Uses existing CSS variables — no new colors introduced. */
+/* ── Survivor Status UI ──────────────────────────────────────────────────────
+   Dark-card design: big emoji icons, inline add buttons, bottom info bar.
+   Uses existing CSS variables only. ---------------------------------------- */
 
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
-  align-items: start;
+#view-status {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 4px 24px;
 }
 
-.status-card { padding: 16px; }
-
-.status-sub {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  margin: 14px 0 6px;
-}
-
-/* Notification area */
-.status-notif-area {
+/* Page heading row */
+.status-heading {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 0 10px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
+.status-heading-icon { font-size: 1.3rem; color: var(--accent); }
+
+/* Notification banners */
+.status-notif-area { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 
 .status-notif-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  line-height: 1.4;
-  animation: entering 0.2s ease both;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  animation: entering 0.18s ease both;
 }
-
-.notif-reminder {
-  background: color-mix(in srgb, var(--warn) 15%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
-  color: var(--text);
-}
-
 .notif-success {
-  background: color-mix(in srgb, var(--accent) 15%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  color: var(--text);
+  background: #1a3a2a;
+  border: 1px solid #2e6644;
+  color: #5dffb4;
 }
-
+.notif-success .notif-icon { color: #5dffb4; font-size: 1.1rem; }
+.notif-reminder {
+  background: #2e1f00;
+  border: 1px solid #7a4800;
+  color: #ffb347;
+}
+.notif-reminder .notif-icon { font-size: 1.1rem; }
+.notif-text { flex: 1; }
 .notif-dismiss {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 1rem;
-  padding: 0 4px;
+  background: none; border: none; cursor: pointer;
+  color: inherit; opacity: 0.6; font-size: 1.1rem; padding: 0 2px; line-height: 1;
+}
+.notif-dismiss:hover { opacity: 1; }
+
+/* ── Stat cards ──────────────────────────────────────────────────────────── */
+.status-cards { display: flex; flex-direction: column; gap: 10px; }
+
+.sc {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px 14px;
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  row-gap: 0;
+  align-items: start;
+}
+
+/* Big emoji column */
+.sc-emoji {
+  grid-row: 1 / 4;
+  grid-column: 1;
+  font-size: 2.8rem;
   line-height: 1;
-  flex-shrink: 0;
-}
-.notif-dismiss:hover { color: var(--text); }
-
-/* Stats row */
-.status-row {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin: 4px 0;
-}
-.status-stat-label { font-size: 0.82rem; color: var(--muted); }
-.status-stat-value { font-weight: 700; font-size: 1.05rem; }
-
-/* Progress bar */
-.status-bar {
-  height: 8px;
-  background: var(--card-2);
-  border-radius: 4px;
-  overflow: hidden;
-  margin: 8px 0 4px;
-}
-.status-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  background: var(--accent);
-  transition: width 0.4s ease;
-}
-.status-bar-fill.bar-low  { background: var(--warn); }
-.status-bar-fill.bar-full { background: var(--accent); }
-
-/* Warning inline bar */
-.status-warn {
-  color: var(--warn);
-  font-size: 0.82rem;
-  margin: 4px 0 0;
-}
-
-/* Forms */
-.status-form-row {
-  display: flex;
-  gap: 6px;
   align-items: center;
-  flex-wrap: wrap;
-  margin: 8px 0;
+  justify-content: center;
+  align-self: center;
 }
-.status-input {
-  flex: 1 1 80px;
-  min-width: 60px;
-  min-height: 36px;
+
+/* Title row */
+.sc-header {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.sc-header-icon { font-size: 1.1rem; }
+
+/* Action button */
+.sc-btn {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  background: var(--card-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sc-btn:hover { background: var(--border); }
+.sc-btn-icon { font-size: 1rem; }
+
+/* Value row */
+.sc-value {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 1rem;
+  color: var(--muted);
+  margin: 1px 0 6px;
+}
+
+/* Bar row */
+.sc-bar-wrap {
+  grid-column: 2 / 4;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.sc-bar {
+  flex: 1;
+  height: 9px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.sc-bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.4s ease;
+  background: #0a84ff; /* hydration = blue */
+}
+.sc-bar-fill.bar-orange { background: #ff9f0a; }
+.sc-bar-fill.bar-green  { background: #30d158; }
+.sc-remaining {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #0a84ff;
+}
+.sc-remaining.orange { color: #ff9f0a; }
+.sc-remaining.green  { color: #30d158; }
+
+/* Medication summary chips */
+.sc-med-chips {
+  grid-column: 2 / 4;
+  grid-row: 4;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.sc-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 12px;
+  flex: 1 1 120px;
+  min-width: 100px;
+}
+.sc-chip-icon { font-size: 1.1rem; }
+.sc-chip-label { font-size: 0.72rem; color: var(--muted); line-height: 1.2; }
+.sc-chip-val   { font-size: 0.88rem; font-weight: 700; line-height: 1.2; }
+
+/* Inline warning under bar */
+.sc-warn {
+  grid-column: 2 / 4;
+  font-size: 0.78rem;
+  color: #ff9f0a;
+  margin-top: 4px;
+}
+
+/* ── Slide-down panels (Add Water / Add Food / Schedule) ─────────────────── */
+.sc-panel {
+  grid-column: 1 / 4;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.28s ease, padding 0.2s ease;
+  padding: 0 0;
+}
+.sc-panel.open {
+  max-height: 320px;
+  padding: 10px 0 2px;
+}
+.sc-form-row {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px;
+}
+.sc-input {
+  flex: 1 1 80px; min-width: 60px; min-height: 36px;
   padding: 5px 10px;
   background: var(--input-bg);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
-.status-input-wide  { flex: 2 1 140px; }
-.status-input-narrow { flex: 0 1 70px; min-width: 50px; }
+.sc-input-wide  { flex: 2 1 140px; }
+.sc-input-narrow { flex: 0 1 70px; min-width: 50px; }
+.sc-submit {
+  padding: 7px 14px;
+  background: var(--accent);
+  color: var(--accent-contrast, #000);
+  border: none; border-radius: 8px;
+  font-weight: 700; font-size: 0.88rem; cursor: pointer;
+}
+.sc-submit:hover { opacity: 0.85; }
+.sc-log {
+  list-style: none; padding: 0; margin: 4px 0 0;
+  max-height: 100px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.sc-log li { font-size: 0.78rem; color: var(--muted); }
+.sc-error { font-size: 0.8rem; color: var(--danger); margin: 2px 0; }
 
-/* Log lists */
-.status-log {
-  list-style: none;
-  padding: 0;
-  margin: 4px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  max-height: 180px;
-  overflow-y: auto;
-}
-.status-log-entry {
-  font-size: 0.82rem;
-  color: var(--muted);
-  padding: 2px 0;
-}
-
-/* Profile grid */
-.profile-grid {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 10px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.profile-grid label {
-  font-size: 0.82rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-/* Medication schedule */
-.med-schedule { max-height: none; }
+/* Med schedule rows */
 .med-entry {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  margin-bottom: 6px;
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 5px;
 }
-.med-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.med-name { font-size: 0.9rem; }
-.med-del  { padding: 2px 8px; font-size: 0.75rem; }
-.med-times-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.med-time { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
+.med-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+.med-name { font-size: 0.88rem; font-weight: 600; }
+.med-del  { padding: 2px 7px; font-size: 0.72rem; background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; }
+.med-del:hover { color: var(--danger); border-color: var(--danger); }
+.med-times-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.med-time { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8rem; }
 .med-time-label { color: var(--muted); }
-.dose-taken .med-time-label  { color: var(--accent); }
-.dose-overdue .med-time-label { color: var(--warn); }
-.dose-btn { padding: 2px 8px; font-size: 0.75rem; }
+.dose-taken  .med-time-label { color: #30d158; }
+.dose-overdue .med-time-label { color: #ff9f0a; }
+.dose-btn { padding: 2px 8px; font-size: 0.72rem; background: none; border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text); cursor: pointer; }
+.dose-btn:hover { background: var(--card-2); }
+
+/* Profile grid (inside slide panel) */
+.profile-grid { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; align-items: center; margin-bottom: 8px; }
+.profile-grid label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+
+/* ── Bottom info bar ─────────────────────────────────────────────────────── */
+.status-footer {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.status-footer-icon { font-size: 1rem; opacity: 0.6; flex-shrink: 0; }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .status-bar-fill { transition: none; }
+  .sc-bar-fill, .sc-panel { transition: none; }
   .status-notif-bar { animation: none; }
 }
-
-/* Responsive */
-@media (max-width: 600px) {
-  .status-grid { grid-template-columns: 1fr; }
-  .profile-grid { grid-template-columns: 1fr; }
-  .profile-grid label { margin-top: 4px; }
+@media (max-width: 520px) {
+  .sc { grid-template-columns: 46px 1fr auto; }
+  .sc-emoji { font-size: 2.2rem; }
 }

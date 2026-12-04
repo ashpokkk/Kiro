@@ -1,47 +1,49 @@
 // Survivor Status UI. Mounts into #view-status.
-// Browser only. Loads after status.js and before app.js.
+// Browser only. Loads after status.js and app.js.
 // Exposes window.SGStatusUI = { getPayload, refresh, applyOps }.
 (function () {
-  const S   = window.SGStatus;
+  const S = window.SGStatus;
   const { el } = window.SGDom;
 
   function getStore() { try { return window.localStorage; } catch (_) { return null; } }
   const store = getStore();
 
-  // ── State ──────────────────────────────────────────────────────────────────
+  // ── State ─────────────────────────────────────────────────────────────────
   let hydration  = store ? S.loadHydration(store)  : S.defaultHydration();
   let nutrition  = store ? S.loadNutrition(store)  : S.defaultNutrition();
   let profile    = store ? S.loadProfile(store)    : S.defaultProfile();
   let medication = store ? S.loadMedication(store) : S.defaultMedication();
   let dismissed  = store ? S.loadDismissed(store)  : {};
 
-  // ── Element refs ───────────────────────────────────────────────────────────
-  const root       = document.getElementById("view-status");
-  const notifArea  = document.getElementById("status-notif");
+  // ── Element refs ──────────────────────────────────────────────────────────
+  const notifArea     = document.getElementById("status-notif");
 
   // Hydration
   const hydConsumed   = document.getElementById("hyd-consumed");
-  const hydTarget     = document.getElementById("hyd-target");
   const hydRemaining  = document.getElementById("hyd-remaining");
   const hydBar        = document.getElementById("hyd-bar");
   const hydLog        = document.getElementById("hyd-log");
   const hydWaterInput = document.getElementById("hyd-water-input");
   const hydWaterBtn   = document.getElementById("hyd-water-btn");
-  const hydTargetInput = document.getElementById("hyd-target-input");
+  const hydTargetInput= document.getElementById("hyd-target-input");
   const hydTargetBtn  = document.getElementById("hyd-target-btn");
   const hydWarn       = document.getElementById("hyd-warn");
+  const hydToggleBtn  = document.getElementById("hyd-toggle-btn");
+  const hydPanel      = document.getElementById("hyd-panel");
 
   // Nutrition
   const nutConsumed   = document.getElementById("nut-consumed");
-  const nutTarget     = document.getElementById("nut-target");
+  const nutRemaining  = document.getElementById("nut-remaining");
   const nutBar        = document.getElementById("nut-bar");
   const nutMealLabel  = document.getElementById("nut-meal-label");
   const nutMealKcal   = document.getElementById("nut-meal-kcal");
   const nutMealBtn    = document.getElementById("nut-meal-btn");
   const nutError      = document.getElementById("nut-error");
   const nutLog        = document.getElementById("nut-log");
+  const nutToggleBtn  = document.getElementById("nut-toggle-btn");
+  const nutPanel      = document.getElementById("nut-panel");
 
-  // Profile
+  // Profile (inside nut panel)
   const profAge       = document.getElementById("prof-age");
   const profHeight    = document.getElementById("prof-height");
   const profWeight    = document.getElementById("prof-weight");
@@ -51,88 +53,98 @@
   const profNote      = document.getElementById("prof-note");
 
   // Medication
+  const medSummary    = document.getElementById("med-summary");
+  const medBar        = document.getElementById("med-bar");
+  const medTakenCount = document.getElementById("med-taken-count");
+  const medNextDose   = document.getElementById("med-next-dose");
   const medName       = document.getElementById("med-name");
   const medDosage     = document.getElementById("med-dosage");
   const medTimes      = document.getElementById("med-times");
   const medAddBtn     = document.getElementById("med-add-btn");
   const medError      = document.getElementById("med-error");
   const medList       = document.getElementById("med-list");
+  const medToggleBtn  = document.getElementById("med-toggle-btn");
+  const medPanel      = document.getElementById("med-panel");
 
-  // ── Notifications ──────────────────────────────────────────────────────────
-  const NOTIF_COOLDOWN = 30 * 60 * 1000; // 30 min between same-type reminders
+  // ── Toggle panels ─────────────────────────────────────────────────────────
+  function togglePanel(panel, btn) {
+    const open = panel.classList.toggle("open");
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  hydToggleBtn.addEventListener("click", () => togglePanel(hydPanel, hydToggleBtn));
+  nutToggleBtn.addEventListener("click", () => togglePanel(nutPanel, nutToggleBtn));
+  medToggleBtn.addEventListener("click", () => togglePanel(medPanel, medToggleBtn));
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  const NOTIF_COOLDOWN = 30 * 60 * 1000;
 
   function isDismissed(key) {
     const ts = dismissed[key];
-    if (!ts) return false;
-    return Date.now() - ts < NOTIF_COOLDOWN;
+    return ts && (Date.now() - ts < NOTIF_COOLDOWN);
   }
-
   function dismiss(key) {
     dismissed[key] = Date.now();
     if (store) S.saveDismissed(store, dismissed);
   }
-
   function showNotif(id, type, text) {
-    // type: "reminder" | "success"
     if (isDismissed(id)) return;
-    if (notifArea.querySelector("[data-nid='" + id + "']")) return; // already showing
+    if (notifArea.querySelector("[data-nid='" + id + "']")) return;
     const bar = el("div", "status-notif-bar notif-" + type);
     bar.dataset.nid = id;
     bar.setAttribute("role", type === "reminder" ? "alert" : "status");
-    const msg = el("span", "notif-text", text);
-    const btn = el("button", "notif-dismiss", "\u00D7");
+    const icon = el("span", "notif-icon", type === "success" ? "✅" : "🔥");
+    const msg  = el("span", "notif-text", text);
+    const btn  = el("button", "notif-dismiss", "✕");
     btn.setAttribute("aria-label", "Dismiss");
     btn.type = "button";
     btn.addEventListener("click", () => { dismiss(id); bar.remove(); });
-    bar.append(msg, btn);
+    bar.append(icon, msg, btn);
     notifArea.appendChild(bar);
     if (type === "success") setTimeout(() => bar.remove(), 4000);
   }
-
   function clearNotif(id) {
     const bar = notifArea.querySelector("[data-nid='" + id + "']");
     if (bar) bar.remove();
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  // ── Helpers ───────────────────────────────────────────────────────────────
   function pct(consumed, target) {
     if (!target || target <= 0) return 0;
     return Math.min(100, Math.round((consumed / target) * 100));
   }
+  function fmtL(ml) {
+    return ml >= 1000 ? (ml / 1000).toFixed(1) + " L" : ml + " ml";
+  }
 
+  // ── Hydration render ──────────────────────────────────────────────────────
   function renderHydration() {
     const consumed  = S.totalMl(hydration.logs);
     const target    = hydration.targetMl;
     const remaining = Math.max(0, target - consumed);
     const p         = pct(consumed, target);
 
-    hydConsumed.textContent  = consumed + " ml";
-    hydTarget.textContent    = target + " ml";
-    hydRemaining.textContent = remaining + " ml remaining";
+    hydConsumed.textContent  = fmtL(consumed) + " / " + fmtL(target);
+    hydRemaining.textContent = fmtL(remaining) + " left";
     hydBar.style.width = p + "%";
     hydBar.setAttribute("aria-valuenow", String(p));
-    hydBar.className = "status-bar-fill" + (p >= 100 ? " bar-full" : p < 40 ? " bar-low" : "");
     hydTargetInput.value = target;
 
-    // Today's log
     const logs = S.todayLogs(hydration.logs);
-    if (!logs.length) {
-      hydLog.replaceChildren(el("li", "placeholder", "No water logged today."));
-    } else {
-      hydLog.replaceChildren(...logs.map((e) => {
-        const li = el("li", "status-log-entry");
-        const t  = new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        li.textContent = "+ " + e.ml + " ml at " + t;
-        return li;
-      }).reverse());
-    }
+    hydLog.replaceChildren(...(logs.length
+      ? logs.slice().reverse().map((e) => {
+          const li = el("li");
+          li.textContent = "+ " + fmtL(e.ml) + " at " +
+            new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          return li;
+        })
+      : [Object.assign(el("li"), { textContent: "No water logged today." })]
+    ));
 
-    // Warning bar
     if (p < 50) {
       hydWarn.hidden = false;
       hydWarn.textContent = p === 0
         ? "No water logged today — remember to drink water."
-        : "Hydration is running low (" + consumed + " of " + target + " ml) — remember to drink water.";
+        : "Hydration is running low (" + fmtL(consumed) + " of " + fmtL(target) + ").";
       showNotif("hyd-low", "reminder", "Hydration is running low — remember to drink water.");
     } else {
       hydWarn.hidden = true;
@@ -140,62 +152,78 @@
     }
   }
 
+  // ── Nutrition render ──────────────────────────────────────────────────────
   function renderNutrition() {
     const consumed = S.totalKcal(nutrition.meals);
     const target   = S.estimateCalorieTarget(profile);
-    const p        = target ? pct(consumed, target) : null;
+    const p        = target ? pct(consumed, target) : 0;
+    const remaining = target ? Math.max(0, target - consumed) : null;
 
-    nutConsumed.textContent = consumed + " kcal";
-    if (target) {
-      nutTarget.textContent = "of " + target + " kcal estimated target";
-      nutBar.style.width    = (p || 0) + "%";
-      nutBar.setAttribute("aria-valuenow", String(p || 0));
-      nutBar.className = "status-bar-fill" + (p >= 100 ? " bar-full" : p < 40 ? " bar-low" : "");
-    } else {
-      nutTarget.textContent = "— set your profile to see a calorie target";
-      nutBar.style.width = "0%";
-    }
+    nutConsumed.textContent  = consumed + " / " + (target ? target + " kcal" : "— kcal");
+    nutRemaining.textContent = remaining !== null ? remaining.toLocaleString() + " kcal left" : "— kcal left";
+    nutBar.style.width = p + "%";
+    nutBar.setAttribute("aria-valuenow", String(p));
 
     const meals = S.todayMeals(nutrition.meals);
-    if (!meals.length) {
-      nutLog.replaceChildren(el("li", "placeholder", "No meals logged today."));
-    } else {
-      nutLog.replaceChildren(...meals.map((m) => {
-        const li = el("li", "status-log-entry");
-        const t  = new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        li.textContent = m.label + " — " + m.kcal + " kcal at " + t;
-        return li;
-      }).reverse());
+    nutLog.replaceChildren(...(meals.length
+      ? meals.slice().reverse().map((m) => {
+          const li = el("li");
+          li.textContent = m.label + " — " + m.kcal + " kcal at " +
+            new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          return li;
+        })
+      : [Object.assign(el("li"), { textContent: "No meals logged today." })]
+    ));
+
+    if (profNote) {
+      const t = S.estimateCalorieTarget(profile);
+      profNote.textContent = t
+        ? "Estimated: " + t + " kcal/day (Mifflin-St Jeor, guidance only)."
+        : "Fill in age, height, weight and sex for a calorie estimate.";
     }
   }
 
-  function renderProfile() {
-    const p = profile;
-    if (p.age)        profAge.value      = p.age;
-    if (p.heightCm)   profHeight.value   = p.heightCm;
-    if (p.weightKg)   profWeight.value   = p.weightKg;
-    if (p.sex)        profSex.value      = p.sex;
-    if (p.activityLevel) profActivity.value = p.activityLevel;
-    const t = S.estimateCalorieTarget(p);
-    profNote.textContent = t
-      ? "Estimated daily calorie need: " + t + " kcal (Mifflin-St Jeor formula, guidance only)."
-      : "Fill in age, height, weight and sex to estimate your daily calorie target.";
-  }
-
+  // ── Medication render ─────────────────────────────────────────────────────
   function renderMedication() {
+    const doses   = S.doseStatusToday(medication);
+    const taken   = doses.filter((d) => d.taken).length;
+    const upcoming= doses.filter((d) => !d.taken && !d.overdue).length;
+    const overdue = doses.filter((d) => d.overdue).length;
+    const total   = doses.length;
+
+    medSummary.textContent = taken + " taken · " + upcoming + " upcoming" +
+      (overdue ? " · " + overdue + " overdue" : "");
+    medBar.style.width = total ? pct(taken, total) + "%" : "0%";
+    medBar.setAttribute("aria-valuenow", total ? String(pct(taken, total)) : "0");
+    medTakenCount.textContent = taken + " dose" + (taken !== 1 ? "s" : "");
+
+    // Next upcoming dose
+    const now = new Date();
+    const upcoming_doses = doses
+      .filter((d) => !d.taken)
+      .sort((a, b) => a.time.localeCompare(b.time));
+    if (upcoming_doses.length) {
+      const next = upcoming_doses[0];
+      const [h, m] = next.time.split(":").map(Number);
+      const scheduled = new Date(); scheduled.setHours(h, m, 0, 0);
+      medNextDose.textContent = (scheduled < now ? "Today, " : "Today, ") + next.time + " — " + next.medName;
+    } else {
+      medNextDose.textContent = medication.meds.length ? "All done today" : "—";
+    }
+
+    // Schedule list
     if (!medication.meds.length) {
-      medList.replaceChildren(el("li", "placeholder", "No medications recorded."));
+      medList.replaceChildren(Object.assign(el("li"), { textContent: "No medications recorded." }));
       return;
     }
-    const doses = S.doseStatusToday(medication);
     const doseMap = {};
     doses.forEach((d) => { doseMap[d.medId + "_" + d.time] = d; });
 
     medList.replaceChildren(...medication.meds.map((m) => {
-      const li = el("li", "med-entry");
+      const li     = el("li", "med-entry");
       const header = el("div", "med-header");
       const title  = el("strong", "med-name", m.name + (m.dosage ? " — " + m.dosage : ""));
-      const del    = el("button", "secondary-btn med-del", "Remove");
+      const del    = el("button", "med-del", "Remove");
       del.type = "button";
       del.addEventListener("click", () => {
         const r = S.removeMedication(medication, m.id);
@@ -206,13 +234,13 @@
 
       const timeList = el("ul", "med-times-list");
       m.times.forEach((t) => {
-        const key = m.id + "_" + t;
-        const d   = doseMap[key];
+        const d   = doseMap[m.id + "_" + t];
         const tli = el("li", "med-time" + (d && d.taken ? " dose-taken" : d && d.overdue ? " dose-overdue" : ""));
-        const timeLabel = el("span", "med-time-label", t + (d && d.taken ? " ✓ taken" : d && d.overdue ? " ⚠ overdue" : " upcoming"));
-        tli.appendChild(timeLabel);
+        const lbl = el("span", "med-time-label",
+          t + (d && d.taken ? " ✓ taken" : d && d.overdue ? " ⚠ overdue" : " upcoming"));
+        tli.appendChild(lbl);
         if (d && !d.taken) {
-          const btn = el("button", "secondary-btn dose-btn", "Mark taken");
+          const btn = el("button", "dose-btn", "Mark taken");
           btn.type = "button";
           btn.addEventListener("click", () => {
             const r = S.recordDose(medication, m.id, true);
@@ -233,48 +261,45 @@
 
     // Overdue reminders
     doses.filter((d) => d.overdue).forEach((d) => {
-      const key = "med-overdue-" + d.medId + "-" + d.time;
-      showNotif(key, "reminder", d.medName + " was due at " + d.time + " — mark it taken or skipped.");
+      showNotif("med-overdue-" + d.medId + "-" + d.time, "reminder",
+        d.medName + " was due at " + d.time + " — mark it taken.");
     });
   }
 
   function renderAll() {
     renderHydration();
     renderNutrition();
-    renderProfile();
     renderMedication();
   }
 
-  // ── Hydration form ─────────────────────────────────────────────────────────
+  // ── Hydration form ────────────────────────────────────────────────────────
   hydWaterBtn.addEventListener("click", () => {
-    const ml = parseInt(hydWaterInput.value, 10);
-    const r  = S.addWater(hydration, ml);
+    const r = S.addWater(hydration, parseInt(hydWaterInput.value, 10));
     if (!r.ok) { showNotif("hyd-err", "reminder", r.error); return; }
     hydration = r.hydration;
     if (store) S.saveHydration(store, hydration);
+    const ml = parseInt(hydWaterInput.value, 10);
     hydWaterInput.value = "";
     clearNotif("hyd-err");
-    showNotif("hyd-add-" + Date.now(), "success", ml + " ml logged.");
+    showNotif("hyd-add-" + Date.now(), "success", "Water logged successfully!");
     renderHydration();
     document.dispatchEvent(new CustomEvent("sg:status", { detail: { kind: "hydration" } }));
   });
 
   hydTargetBtn.addEventListener("click", () => {
-    const ml = parseInt(hydTargetInput.value, 10);
-    const r  = S.setWaterTarget(hydration, ml);
+    const r = S.setWaterTarget(hydration, parseInt(hydTargetInput.value, 10));
     if (!r.ok) { showNotif("hyd-tgt-err", "reminder", r.error); return; }
     hydration = r.hydration;
     if (store) S.saveHydration(store, hydration);
     clearNotif("hyd-tgt-err");
-    showNotif("hyd-tgt-ok", "success", "Water target set to " + ml + " ml.");
+    showNotif("hyd-tgt-ok", "success", "Target set to " + fmtL(r.hydration.targetMl) + ".");
     renderHydration();
   });
 
-  // ── Nutrition form ─────────────────────────────────────────────────────────
+  // ── Nutrition form ────────────────────────────────────────────────────────
   nutMealBtn.addEventListener("click", () => {
     const label = nutMealLabel.value.trim();
-    const kcal  = nutMealKcal.value;
-    const r     = S.addMeal(nutrition, label || "Meal", kcal);
+    const r     = S.addMeal(nutrition, label || "Meal", nutMealKcal.value);
     if (!r.ok) { nutError.textContent = r.error; return; }
     nutrition = r.nutrition;
     if (store) S.saveNutrition(store, nutrition);
@@ -286,25 +311,33 @@
     document.dispatchEvent(new CustomEvent("sg:status", { detail: { kind: "nutrition" } }));
   });
 
-  // ── Profile form ───────────────────────────────────────────────────────────
-  profSave.addEventListener("click", () => {
-    const fields = {
-      age:           profAge.value      || null,
-      heightCm:      profHeight.value   || null,
-      weightKg:      profWeight.value   || null,
-      sex:           profSex.value      || null,
-      activityLevel: profActivity.value || null,
-    };
-    profile = S.setProfile(profile, fields);
-    if (store) S.saveProfile(store, profile);
-    renderProfile();
-    renderNutrition(); // calorie target may change
-    profNote.textContent = "Profile saved. " + (S.estimateCalorieTarget(profile)
-      ? "Estimated daily calorie need: " + S.estimateCalorieTarget(profile) + " kcal."
-      : "Add age, height, weight and sex for a calorie estimate.");
-  });
+  // ── Profile form ──────────────────────────────────────────────────────────
+  if (profSave) {
+    profSave.addEventListener("click", () => {
+      profile = S.setProfile(profile, {
+        age:           profAge && profAge.value     || null,
+        heightCm:      profHeight && profHeight.value   || null,
+        weightKg:      profWeight && profWeight.value   || null,
+        sex:           profSex && profSex.value      || null,
+        activityLevel: profActivity && profActivity.value || null,
+      });
+      if (store) S.saveProfile(store, profile);
+      renderNutrition();
+    });
+  }
 
-  // ── Medication form ────────────────────────────────────────────────────────
+  // Restore profile field values
+  function restoreProfile() {
+    const p = profile;
+    if (profAge     && p.age)           profAge.value      = p.age;
+    if (profHeight  && p.heightCm)      profHeight.value   = p.heightCm;
+    if (profWeight  && p.weightKg)      profWeight.value   = p.weightKg;
+    if (profSex     && p.sex)           profSex.value      = p.sex;
+    if (profActivity && p.activityLevel) profActivity.value = p.activityLevel;
+  }
+  restoreProfile();
+
+  // ── Medication form ───────────────────────────────────────────────────────
   medAddBtn.addEventListener("click", () => {
     const name   = medName.value.trim();
     const dosage = medDosage.value.trim();
@@ -321,20 +354,17 @@
     renderMedication();
   });
 
-  // ── Tab focus ──────────────────────────────────────────────────────────────
+  // ── Tab focus ─────────────────────────────────────────────────────────────
   document.addEventListener("sg:tab", (e) => {
     if (e.detail !== "status") return;
     renderAll();
   });
 
-  // ── External API ───────────────────────────────────────────────────────────
-  // Called by app.js to include status in chat context (like inventory).
+  // ── External API ──────────────────────────────────────────────────────────
   function getPayload() {
     return S.toPayload(hydration, nutrition, profile, medication);
   }
 
-  // Called by app.js after a chat reply that includes status ops.
-  // ops: [{ kind, ...fields }]
   function applyOps(ops) {
     if (!Array.isArray(ops)) return [];
     const results = [];
@@ -362,10 +392,7 @@
     return results;
   }
 
-  function refresh() { renderAll(); }
+  window.SGStatusUI = { getPayload, applyOps, refresh: renderAll };
 
-  window.SGStatusUI = { getPayload, applyOps, refresh };
-
-  // Initial render (tab may not be visible yet, that's fine)
   renderAll();
 })();
