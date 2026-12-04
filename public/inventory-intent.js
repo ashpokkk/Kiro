@@ -140,7 +140,11 @@
         if (match(items, name)) ops.push({ op: m[3] ? "use" : "remove", name, quantity: toQty(m[3]) || 1 });
         continue;
       }
-      if ((m = s.match(RE.found)) && !NOT_ITEMS.test(cleanName(m[3]))) lastFound = { name: cleanName(m[3]), quantity: toQty(m[2]) || 1 };
+      if ((m = s.match(RE.found)) && !NOT_ITEMS.test(cleanName(m[3]))) {
+        lastFound = { name: cleanName(m[3]), quantity: toQty(m[2]) || 1 };
+        // "I have/found/got X" on its own (not followed by "add it") — add directly.
+        ops.push({ op: "add", ...lastFound });
+      }
     }
     const good = ops.filter((o) => o.name).map((o) => ({ ...o, name: restoreCase(String(message || "").replace(/[\u2018\u2019]/g, "'"), o.name) }));
     return good.length ? { kind: "ops", ops: good } : null;

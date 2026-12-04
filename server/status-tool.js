@@ -126,17 +126,33 @@ function statusTool(message, status) {
   }
 
   // ── Medication taken ───────────────────────────────────────────────────────
-  if (MED_TRIGGER_RE.test(message) && status && Array.isArray(status.medications)) {
+  if (MED_TRIGGER_RE.test(message)) {
     const medMatch = MED_TAKEN_RE.exec(message);
     if (medMatch) {
-      const mentioned = (medMatch[2] || "").toLowerCase().trim();
-      // Try to match against a known medication
-      const matched = status.medications.find((m) =>
-        mentioned.includes(m.name.toLowerCase()) || m.name.toLowerCase().includes(mentioned)
-      );
-      if (matched && !matched.taken) {
-        ops.push({ kind: "dose", medId: matched.medId || matched.name, medName: matched.name });
-        notes.push("Marked " + matched.name + " as taken.");
+      const mentioned = (medMatch[2] || "").toLowerCase().trim()
+        .replace(/\b(my|the|a|an|some)\b/g, "").trim();
+
+      if (mentioned && mentioned.length > 1) {
+        // Try to match against a known recorded medication first
+        const matched = status && Array.isArray(status.medications)
+          ? status.medications.find((m) =>
+              mentioned.includes(m.name.toLowerCase()) ||
+              m.name.toLowerCase().includes(mentioned))
+          : null;
+
+        if (matched && !matched.taken) {
+          ops.push({ kind: "dose", medId: matched.medId || matched.name, medName: matched.name });
+          notes.push("Marked " + matched.name + " as taken.");
+        } else if (matched && matched.taken) {
+          return { origin: "status", ops: [], answer: matched.name + " is already marked as taken today." };
+        } else {
+          // No recorded medication found — acknowledge it without inventing health data
+          return {
+            origin: "status",
+            ops: [],
+            answer: "Noted that you took " + mentioned + ". To track this properly, add it to your medication schedule in the Status tab first, then I can mark doses as taken.",
+          };
+        }
       }
     }
   }

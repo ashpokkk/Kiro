@@ -27,9 +27,14 @@ function itemAnswer(items, name) {
 
 // Returns null when the message is not an inventory request.
 function inventoryTool(message, items, mode) {
-  if (mode !== "apocalypse") return null; // inventory is part of Apocalypse Mode only
+  // Inventory lives in Apocalypse Mode, but "I found X" / "I have X" / "add X" phrases
+  // should work in General mode too so survivors can track supplies naturally.
   const intent = parse(message, items);
   if (!intent) return null;
+  // In General mode, only handle add/use/remove ops and list queries — not apocalypse lore questions.
+  if (mode !== "apocalypse" && intent.kind !== "ops" && intent.kind !== "list") return null;
+  if (mode !== "apocalypse" && intent.kind === "ops" &&
+      !intent.ops.some((o) => ["add","use","remove"].includes(o.op))) return null;
   const base = { origin: "inventory", mode };
   if (intent.kind === "list") return { ...base, answer: listAnswer(items), ops: [] };
   if (intent.kind === "item") return { ...base, answer: itemAnswer(items, intent.name), ops: [] };
