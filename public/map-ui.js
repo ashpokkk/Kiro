@@ -86,7 +86,11 @@
   };
 
   function say(text) { statusEl.textContent = text; }
-  function save()    { if (store) Store.save(store, mode, markers[mode]); }
+  function save() {
+    if (store) Store.save(store, mode, markers[mode]);
+    // The server is authoritative when reachable; push with a revision check.
+    if (window.SGAppSync) window.SGAppSync.schedulePush();
+  }
 
   // ── Marker icons ──────────────────────────────────────────────────────────
   function markerClass(m) {
@@ -457,7 +461,7 @@
       usedRadius = r;
       try {
         const url = `/api/nearby?type=${encodeURIComponent(type)}&lat=${lat}&lng=${lng}&radius=${r}`;
-        const resp = await fetch(url);
+        const resp = await fetch(url, { signal: AbortSignal.timeout(60000) });
         if (!resp.ok) throw new Error("server error " + resp.status);
         const data = await resp.json();
         elements = Array.isArray(data.elements) ? data.elements : [];
@@ -484,7 +488,7 @@
     const pts = elements.map((e) => ({
       tags: e.tags || {},
       lat:  e.lat  != null ? e.lat  : (e.center && e.center.lat),
-      lng:  e.lon  != null ? e.lon  : (e.center && e.center.lon),
+      lng:  e.lng != null ? e.lng : (e.lon != null ? e.lon : (e.center && (e.center.lng ?? e.center.lon))),
     })).filter((p) => p.lat != null && p.lng != null);
 
     pts.forEach((p) => {
@@ -632,4 +636,38 @@
   renderLegend();
   renderList();
   renderDetail();
+
+  // ── Sync API for the authoritative server store ────────────────────────────
+  // Real markers (safe, meeting, note) are shared user data; scenario markers
+  // (threat, objective) are Apocalypse-Mode simulation state, kept apart.
+  const REAL_KINDS = ["safe", "meeting", "note"];
+
+  function getMarkerState() {
+    const real = [...markers.general, ...markers.apocalypse.filter((m) => REAL_KINDS.includes(m.kind))];
+    const seen = new Set();
+    const realDedup = real.filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true)));
+    const scenario = markers.apocalypse.filter((m) => !REAL_KINDS.includes(m.kind));
+    return { real: realDedup, scenario };
+  }
+
+  function setServerState(m) {
+    if (!m || typeof m !== "object") return;
+    const real = Array.isArray(m.real) ? m.real : [];
+    const scenario = Array.isArray(m.scenario) ? m.scenario : [];
+    markers.general = Store.sanitize("general", real);
+    markers.apocalypse = Store.sanitize("apocalypse", [...scenario, ...real]);
+    if (store) {
+      Store.save(store, "general", markers.general);
+      Store.save(store, "apocalypse", markers.apocalypse);
+    }
+    renderList(); renderDetail();
+    if (map) drawMarkers();
+    say("");
+  }
+
+  window.SGMapUI = {
+    getLocation: () => (you ? { lat: you.lat, lng: you.lng } : null),
+    getMarkerState,
+    setServerState,
+  };
 })();
