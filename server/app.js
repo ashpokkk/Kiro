@@ -8,61 +8,61 @@ const { sanitizeHistory, sanitizeUrgency } = require("./session");
 const { createRateLimiter, envInt } = require("./ratelimit");
 const knowledge = require("./knowledge");
 
-// Allowed OSM amenity/healthcare tag combos for the nearby-search proxy.
-// Keeping this list server-side prevents the client from querying arbitrary tags.
-const ALLOWED_QUERIES = {
-  hospital:        [["amenity","hospital"],["healthcare","hospital"]],
-  clinic:          [["amenity","clinic"],["amenity","doctors"],["healthcare","clinic"]],
-  "fire_station":  [["amenity","fire_station"]],
-  "rooftop":       [["building","roof"],["building","yes"],["roof:shape","flat"]],
+// Allowed place categories for the nearby-search proxy.
+// Keys must match what the client sends as the `type` param.
+const ALLOWED_TYPES = {
+  hospital:     "healthcare.hospital",
+  clinic:       "healthcare.clinic",
+  fire_station: "amenity.fire_station",
+  rooftop:      "building",   // best available OSM category for elevated structures
 };
 
-function buildOverpassQuery(key, lat, lng, radius) {
-  const pairs = ALLOWED_QUERIES[key];
-  if (!pairs) return null;
-  const around = "(around:" + radius + "," + lat + "," + lng + ")";
-  // nwr = node/way/relation — required prefix before the tag filter
-  const parts = pairs.map(([k, v]) => "nwr[\"" + k + "\"=\"" + v + "\"]" + around + ";").join("");
-  return "[out:json][timeout:30];(" + parts + ");out center tags 60;";
-}
+async function geoapifyNearby(apiKey, category, lat, lng, radius) {
+  // Geoapify Places API – returns results sorted by distance
+  const url = "https://api.geoapify.com/v2/places" +
+    "?categories=" + encodeURIComponent(category) +
+    "&filter=circle:" + lng + "," + lat + "," + radius +
+    "&bias=proximity:" + lng + "," + lat +
+    "&limit=20" +
+    "&apiKey=" + apiKey;
 
-function httpsPost(url, body) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
-    const data = Buffer.from(body, "utf8");
     const req = https.request(
-      {
-        hostname: u.hostname,
-        path: u.pathname,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "Content-Length": data.length,
-          "User-Agent": "SurvivalGuardian/1.0",
-          "Accept": "application/json",
-        },
-      },
+      { hostname: u.hostname, path: u.pathname + u.search, method: "GET",
+        headers: { "User-Agent": "SurvivalGuardian/1.0", "Accept": "application/json" } },
       (res) => {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
         res.on("end", () => {
           const text = Buffer.concat(chunks).toString("utf8");
-          // Log first 200 chars so we can see if XML comes back
-          if (!text.trim().startsWith("{")) {
-            console.error("Overpass non-JSON response (" + res.statusCode + "):", text.slice(0, 200));
-            reject(new Error("non-JSON response from Overpass"));
-            return;
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            return reject(new Error("Geoapify HTTP " + res.statusCode + ": " + text.slice(0, 100)));
           }
-          if (res.statusCode >= 200 && res.statusCode < 300) {
-            resolve(text);
-          } else {
-            reject(new Error("upstream HTTP " + res.statusCode));
+          try {
+            const json = JSON.parse(text);
+            // Normalise to the same shape the client expects: { lat, lng, tags: { name } }
+            const elements = (json.features || []).map((f) => ({
+              lat: f.geometry && f.geometry.coordinates && f.geometry.coordinates[1],
+              lng: f.geometry && f.geometry.coordinates && f.geometry.coordinates[0],
+              tags: {
+                name:            f.properties.name || "",
+                "addr:street":   f.properties.street || "",
+                "addr:city":     f.properties.city || "",
+                phone:           f.properties.phone || f.properties.contact_phone || "",
+                opening_hours:   f.properties.opening_hours || "",
+                operator:        f.properties.operator || "",
+                website:         f.properties.website || f.properties.contact_website || "",
+              },
+            })).filter((e) => e.lat != null && e.lng != null);
+            resolve(elements);
+          } catch (e) {
+            reject(new Error("Geoapify JSON parse error: " + e.message));
           }
         });
       }
     );
     req.on("error", reject);
-    req.write(data);
     req.end();
   });
 }
@@ -110,37 +110,29 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
     res.json(knowledge.all());
   });
 
-  // Proxy for OpenStreetMap Overpass queries. The browser can't call Overpass directly
-  // due to CORS on some deployments. This validates the query type and forwards it.
+  // Proxy for nearby place searches using Geoapify (fast, reliable, OSM-based).
+  // Falls back gracefully if the key is missing.
   app.get("/api/nearby", async (req, res) => {
+    const apiKey = process.env.GEOAPIFY_KEY;
+    if (!apiKey) return res.status(503).json({ error: "GEOAPIFY_KEY not configured" });
+
     const { type, lat, lng, radius } = req.query;
     const latN = parseFloat(lat);
     const lngN = parseFloat(lng);
     const radN = Math.min(parseInt(radius, 10) || 5000, 20000);
-    if (!ALLOWED_QUERIES[type]) return res.status(400).json({ error: "unknown type" });
+
+    if (!ALLOWED_TYPES[type]) return res.status(400).json({ error: "unknown type" });
     if (!isFinite(latN) || !isFinite(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
       return res.status(400).json({ error: "invalid coordinates" });
     }
-    const query = buildOverpassQuery(type, latN, lngN, radN);
-    const servers = [
-      "https://overpass-api.de/api/interpreter",
-      "https://overpass.kumi.systems/api/interpreter",
-      "https://overpass.openstreetmap.ru/api/interpreter",
-    ];
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    let lastErr = null;
-    for (let i = 0; i < servers.length; i++) {
-      if (i > 0) await sleep(1500); // brief pause before trying next server
-      try {
-        const body = await httpsPost(servers[i], "data=" + encodeURIComponent(query));
-        const json = JSON.parse(body);
-        return res.json({ elements: Array.isArray(json.elements) ? json.elements : [] });
-      } catch (e) {
-        lastErr = e;
-      }
+
+    try {
+      const elements = await geoapifyNearby(apiKey, ALLOWED_TYPES[type], latN, lngN, radN);
+      return res.json({ elements });
+    } catch (e) {
+      console.error("nearby proxy error:", e.message);
+      return res.status(502).json({ error: "place search unavailable" });
     }
-    console.error("nearby proxy error:", lastErr && lastErr.message);
-    res.status(502).json({ error: "overpass unavailable" });
   });
 
   app.post("/api/chat", express.json({ limit: MAX_BODY }), async (req, res) => {
