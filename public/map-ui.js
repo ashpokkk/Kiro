@@ -461,6 +461,10 @@
         if (!resp.ok) throw new Error("server error " + resp.status);
         const data = await resp.json();
         elements = Array.isArray(data.elements) ? data.elements : [];
+        // Show stale/cached notice if applicable
+        if (elements.length && data.stale) {
+          say("Showing cached results (providers unavailable). These may be outdated. Click again to retry.");
+        }
       } catch (e) {
         say("Could not search right now: " + e.message + ". You can still place a marker by tapping the map.");
         return;
