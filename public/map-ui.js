@@ -58,6 +58,10 @@
     "clinic":         "clinic",
     "police station": "police",
     "fire station":   "fire_station",
+    "pharmacy":       "pharmacy",
+    "water source":   "water_source",
+    "fuel station":   "fuel_station",
+    "supply cache":   "supermarket",
   };
 
   const LEGEND = {

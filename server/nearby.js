@@ -14,6 +14,10 @@ const OSM_TAGS = {
   clinic:       [["amenity", "clinic"]],
   police:       [["amenity", "police"]],
   fire_station: [["amenity", "fire_station"]],
+  pharmacy:     [["amenity", "pharmacy"]],
+  water_source: [["amenity", "drinking_water"], ["natural", "spring"], ["man_made", "water_well"]],
+  fuel_station: [["amenity", "fuel"]],
+  supermarket:  [["shop", "supermarket"], ["shop", "convenience"], ["shop", "grocery"]],
 };
 const KNOWN_TYPES = new Set(Object.keys(OSM_TAGS));
 
