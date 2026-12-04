@@ -389,6 +389,17 @@
     return (data.urgency + ". " + data.assessment + (actions ? " Actions: " + actions : "")).slice(0, 500);
   }
 
+  // Chat text for a status reply (hydration / nutrition / medication ops from the chatbot).
+  function statusReplyText(raw) {
+    if (typeof raw.answer === "string" && raw.answer) return "Status: " + raw.answer;
+    if (!window.SGStatusUI) return "Status: could not update — status module not loaded.";
+    const results = window.SGStatusUI.applyOps(raw.ops);
+    if (!results.length) return "Status: I could not identify what to log. Try: \"I drank 500 ml of water\" or \"I ate a banana\".";
+    const lines = ["Status updated:", ...results.map((r) => (r.ok ? "\u2713 " : "\u2717 ") + r.text)];
+    if (results.some((r) => r.ok)) lines.push("Your Status tab has been updated.");
+    return lines.join("\n");
+  }
+
   // Chat text for an inventory reply. Changes are applied first and only confirmed if they
   // really happened and were saved.
   function inventoryReplyText(raw) {
@@ -504,6 +515,7 @@
   });
 
   document.addEventListener("sg:inventory", updateStats);
+  document.addEventListener("sg:status", updateStats);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -538,6 +550,7 @@
           message,
           mode: reqMode,
           inventory: reqMode === "apocalypse" ? window.SGInventoryUI.getPayload() : [],
+          status: window.SGStatusUI ? window.SGStatusUI.getPayload() : null,
           history: s.history,
           previousUrgency: s.previousUrgency,
         }),
@@ -553,6 +566,18 @@
         // happened. The assessment panels keep the last assessment.
         if (sessions[reqMode] !== s) return;
         const text = inventoryReplyText(raw);
+        s.history = [...s.history, userEntry, { role: "assistant", text: text.slice(0, 500) }].slice(-MAX_HISTORY);
+        s.exchanges += 1;
+        s.lastError = "";
+        pending.kind = "agent";
+        pending.text = text;
+        delete pending.pending;
+        return;
+      }
+      if (raw && raw.origin === "status") {
+        // Status request: apply ops and report what happened.
+        if (sessions[reqMode] !== s) return;
+        const text = statusReplyText(raw);
         s.history = [...s.history, userEntry, { role: "assistant", text: text.slice(0, 500) }].slice(-MAX_HISTORY);
         s.exchanges += 1;
         s.lastError = "";

@@ -1,0 +1,153 @@
+// Parses chat messages that relate to hydration, nutrition or medication status.
+// Returns { origin: "status", ops: [...] } or null.
+// Never invents health data; only records what the user explicitly states.
+"use strict";
+
+const MAX_ML   = 5000;
+const MAX_KCAL = 9999;
+
+// Water volume patterns: "500 ml", "half a litre", "2 glasses", "a cup"
+const WATER_RE = /\b(?:drank?|drunk|had|consumed?|drank?|drunk|drink|drunk|took|taken|finished?)\b[^.]*?\b(\d+(?:\.\d+)?)\s*(ml|milliliter|millilitre|liter|litre|l\b|glass(?:es)?|cup(?:s)?|bottle(?:s)?)\b/i;
+// Also catch simple "drank water" without a number — ask for clarification instead
+const WATER_VAGUE_RE = /\b(?:drank?|drunk|had|consumed?|drink|drank)\b[^.]*water/i;
+
+// Food patterns: "ate a granola bar", "had lunch", "ate rice"
+const FOOD_RE = /\b(?:ate|eaten|had|consumed?|just ate|just had)\b[^.]*?(?:\ban?\s+)?([a-zA-Z0-9 '\-]{2,40}?)(?:\s+for\s+(?:breakfast|lunch|dinner|supper|snack))?\b/i;
+const FOOD_TRIGGER_RE = /\b(?:ate|eaten|just ate|just had|had lunch|had breakfast|had dinner|had a snack|had a meal|consumed a meal)\b/i;
+
+// Calorie mentions: "about 300 calories", "500 kcal"
+const KCAL_RE = /\b(\d{2,4})\s*(?:kcal|calories?|cal\b)/i;
+
+// Medication taken: "took my aspirin", "took 2 ibuprofen"
+const MED_TAKEN_RE = /\b(?:took|taken|just took|already took|had my)\b[^.]*?(?:my\s+)?(?:(\d+)\s+)?([a-zA-Z][a-zA-Z0-9 '\-]{1,50}?)\b(?:\s+tablet|\s+pill|\s+dose|\s+capsule|\s+mg)?/i;
+const MED_TRIGGER_RE = /\b(?:took|taken|just took|already took|had my (?:medication|meds|pills|tablets|medicine))\b/i;
+
+function parseMl(value, unit) {
+  const v = parseFloat(value);
+  if (!isFinite(v) || v <= 0) return null;
+  const u = (unit || "").toLowerCase();
+  if (u.startsWith("l") && !u.startsWith("ml")) return Math.round(v * 1000);   // litres
+  if (u === "glass" || u === "glasses") return Math.round(v * 240);
+  if (u === "cup"   || u === "cups")    return Math.round(v * 240);
+  if (u === "bottle" || u === "bottles") return Math.round(v * 500);
+  return Math.round(v); // ml
+}
+
+// Very rough kcal estimates for common foods when the user doesn't specify.
+const KCAL_ESTIMATES = {
+  "granola bar":    190,
+  "protein bar":    200,
+  "banana":          90,
+  "apple":           80,
+  "orange":          60,
+  "bread":          80,  // per slice
+  "rice":           200, // per cup cooked
+  "egg":            70,
+  "chicken":        165,
+  "biscuit":        50,
+  "cracker":        30,
+  "nuts":           170,
+  "water":          0,
+  "coffee":         5,
+  "tea":            2,
+  "milk":           150,
+  "juice":          110,
+  "lunch":          600,
+  "dinner":         700,
+  "breakfast":      400,
+  "snack":          200,
+  "meal":           500,
+};
+
+function estimateKcal(label) {
+  const l = label.toLowerCase();
+  for (const [key, val] of Object.entries(KCAL_ESTIMATES)) {
+    if (l.includes(key)) return val;
+  }
+  return null;
+}
+
+// Main entry point.
+// message: normalized string; status: payload from SGStatusUI.getPayload().
+// Returns { origin:"status", ops:[], note } or null.
+function statusTool(message, status) {
+  if (!message || typeof message !== "string") return null;
+  const ops = [];
+  const notes = [];
+
+  // ── Water ──────────────────────────────────────────────────────────────────
+  const waterMatch = WATER_RE.exec(message);
+  if (waterMatch) {
+    const ml = parseMl(waterMatch[1], waterMatch[2]);
+    if (ml && ml >= 1 && ml <= MAX_ML) {
+      ops.push({ kind: "water", ml });
+      notes.push("Logged " + ml + " ml of water.");
+    }
+  } else if (WATER_VAGUE_RE.test(message)) {
+    // Mentioned drinking water but no quantity
+    return {
+      origin: "status",
+      ops: [],
+      answer: "How much water did you drink? Please tell me the amount in ml, glasses, or litres and I'll log it.",
+    };
+  }
+
+  // ── Food / meals ───────────────────────────────────────────────────────────
+  if (FOOD_TRIGGER_RE.test(message)) {
+    // Try to extract explicit kcal first
+    const kcalMatch = KCAL_RE.exec(message);
+    if (kcalMatch) {
+      const kcal = parseInt(kcalMatch[1], 10);
+      if (kcal >= 1 && kcal <= MAX_KCAL) {
+        // Try to get the food label
+        const foodMatch = FOOD_RE.exec(message);
+        const label = foodMatch ? foodMatch[1].trim() : "meal";
+        ops.push({ kind: "meal", label, kcal });
+        notes.push("Logged " + label + " (" + kcal + " kcal).");
+      }
+    } else {
+      // No explicit kcal — try to estimate from food name
+      const foodMatch = FOOD_RE.exec(message);
+      if (foodMatch) {
+        const label = foodMatch[1].trim();
+        const estimated = estimateKcal(label);
+        if (estimated !== null && label.toLowerCase() !== "water") {
+          ops.push({ kind: "meal", label, kcal: estimated });
+          notes.push("Logged " + label + " (~" + estimated + " kcal estimated). You can tell me the exact amount if you know it.");
+        } else if (estimated === null) {
+          return {
+            origin: "status",
+            ops: [],
+            answer: "I noted you ate " + label + ". How many calories was that roughly? I'll log it once I have a number.",
+          };
+        }
+      }
+    }
+  }
+
+  // ── Medication taken ───────────────────────────────────────────────────────
+  if (MED_TRIGGER_RE.test(message) && status && Array.isArray(status.medications)) {
+    const medMatch = MED_TAKEN_RE.exec(message);
+    if (medMatch) {
+      const mentioned = (medMatch[2] || "").toLowerCase().trim();
+      // Try to match against a known medication
+      const matched = status.medications.find((m) =>
+        mentioned.includes(m.name.toLowerCase()) || m.name.toLowerCase().includes(mentioned)
+      );
+      if (matched && !matched.taken) {
+        ops.push({ kind: "dose", medId: matched.medId || matched.name, medName: matched.name });
+        notes.push("Marked " + matched.name + " as taken.");
+      }
+    }
+  }
+
+  if (ops.length === 0 && notes.length === 0) return null;
+
+  return {
+    origin: "status",
+    ops,
+    answer: notes.join(" "),
+  };
+}
+
+module.exports = { statusTool };

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="motion.css" />
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="map.css" />
+  <link rel="stylesheet" href="status.css" />
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
 </head>
 <body class="theme-field-ops">
@@ -81,6 +82,10 @@
       <button type="button" role="tab" class="tab" id="tab-knowledge" data-tab="knowledge" aria-selected="false" aria-controls="view-knowledge" tabindex="-1">
         <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 4.5 A1.5 1.5 0 0 1 5.5 3 H19 V17 H5.5 A1.5 1.5 0 0 0 4 18.5 Z M4 18.5 A1.5 1.5 0 0 0 5.5 20 H19 V17 M9 7 H15"/></svg>
         <span class="tab-label" data-t-general="Knowledge" data-t-apocalypse="Intel">Knowledge</span>
+      </button>
+      <button type="button" role="tab" class="tab" id="tab-status" data-tab="status" aria-selected="false" aria-controls="view-status" tabindex="-1">
+        <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span class="tab-label" data-t-general="Status" data-t-apocalypse="Vitals">Status</span>
       </button>
     </nav>
 
@@ -216,6 +221,119 @@
         </div>
       </section>
 
+      <!-- ============ Survivor Status ============ -->
+      <section id="view-status" class="view" role="tabpanel" aria-labelledby="tab-status" hidden>
+        <div id="status-notif" class="status-notif-area" aria-live="polite" aria-atomic="false"></div>
+        <div class="status-grid">
+
+          <!-- Hydration -->
+          <section class="card status-card" aria-labelledby="hyd-heading">
+            <h2 class="card-title" id="hyd-heading" data-t-general="Hydration" data-t-apocalypse="Water intake">Hydration</h2>
+            <p class="panel-note">Log your water intake and track your daily target.</p>
+            <div class="status-row">
+              <span class="status-stat-label">Consumed today</span>
+              <span class="status-stat-value" id="hyd-consumed">0 ml</span>
+            </div>
+            <div class="status-row">
+              <span class="status-stat-label">Daily target</span>
+              <span class="status-stat-value" id="hyd-target">2000 ml</span>
+            </div>
+            <div class="status-bar" role="progressbar" aria-label="Hydration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="status-bar-fill" id="hyd-bar" style="width:0%"></div>
+            </div>
+            <p class="status-remaining panel-note" id="hyd-remaining"></p>
+            <p class="status-warn panel-note" id="hyd-warn" hidden></p>
+            <div class="status-form-row">
+              <label class="sr-only" for="hyd-water-input">Amount in ml</label>
+              <input id="hyd-water-input" class="status-input" type="number" inputmode="numeric" min="1" max="5000" placeholder="ml (e.g. 250)" />
+              <button type="button" id="hyd-water-btn" class="secondary-btn">Log water</button>
+            </div>
+            <div class="status-form-row">
+              <label class="sr-only" for="hyd-target-input">Daily target in ml</label>
+              <input id="hyd-target-input" class="status-input" type="number" inputmode="numeric" min="100" max="20000" placeholder="Daily target (ml)" />
+              <button type="button" id="hyd-target-btn" class="secondary-btn">Set target</button>
+            </div>
+            <h3 class="status-sub">Today's log</h3>
+            <ul id="hyd-log" class="status-log"></ul>
+          </section>
+
+          <!-- Nutrition -->
+          <section class="card status-card" aria-labelledby="nut-heading">
+            <h2 class="card-title" id="nut-heading" data-t-general="Nutrition" data-t-apocalypse="Calorie intake">Nutrition</h2>
+            <p class="panel-note">Log meals and food intake. Set your profile to see a calorie target.</p>
+            <div class="status-row">
+              <span class="status-stat-label">Consumed today</span>
+              <span class="status-stat-value" id="nut-consumed">0 kcal</span>
+            </div>
+            <p class="panel-note" id="nut-target">— set your profile to see a calorie target</p>
+            <div class="status-bar" role="progressbar" aria-label="Nutrition progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="status-bar-fill" id="nut-bar" style="width:0%"></div>
+            </div>
+            <div class="status-form-row">
+              <label class="sr-only" for="nut-meal-label">Meal description</label>
+              <input id="nut-meal-label" class="status-input status-input-wide" type="text" maxlength="60" placeholder="What did you eat? (e.g. granola bar)" autocomplete="off" />
+              <label class="sr-only" for="nut-meal-kcal">Calories</label>
+              <input id="nut-meal-kcal" class="status-input status-input-narrow" type="number" inputmode="numeric" min="1" max="9999" placeholder="kcal" />
+              <button type="button" id="nut-meal-btn" class="secondary-btn">Log meal</button>
+            </div>
+            <p id="nut-error" class="error-text" role="alert"></p>
+            <h3 class="status-sub">Today's log</h3>
+            <ul id="nut-log" class="status-log"></ul>
+          </section>
+
+          <!-- Profile -->
+          <section class="card status-card" aria-labelledby="prof-heading">
+            <h2 class="card-title" id="prof-heading">Profile</h2>
+            <p class="panel-note">Used only to estimate your daily calorie target. Never sent to any server.</p>
+            <div class="profile-grid">
+              <label for="prof-age">Age</label>
+              <input id="prof-age" class="status-input" type="number" inputmode="numeric" min="10" max="120" placeholder="years" />
+              <label for="prof-height">Height</label>
+              <input id="prof-height" class="status-input" type="number" inputmode="numeric" min="50" max="300" placeholder="cm" />
+              <label for="prof-weight">Weight</label>
+              <input id="prof-weight" class="status-input" type="number" inputmode="decimal" min="10" max="500" placeholder="kg" />
+              <label for="prof-sex">Biological sex</label>
+              <select id="prof-sex" class="status-input">
+                <option value="">— choose —</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+              <label for="prof-activity">Activity level</label>
+              <select id="prof-activity" class="status-input">
+                <option value="sedentary">Sedentary</option>
+                <option value="light">Lightly active</option>
+                <option value="moderate" selected>Moderately active</option>
+                <option value="active">Active</option>
+                <option value="very active">Very active</option>
+              </select>
+            </div>
+            <button type="button" id="prof-save" class="secondary-btn">Save profile</button>
+            <p id="prof-note" class="panel-note">Fill in age, height, weight and sex to estimate your daily calorie target.</p>
+          </section>
+
+          <!-- Medication -->
+          <section class="card status-card" aria-labelledby="med-heading">
+            <h2 class="card-title" id="med-heading" data-t-general="Medication" data-t-apocalypse="Medication">Medication</h2>
+            <p class="panel-note">Record medications and scheduled times. Mark doses as taken.</p>
+            <div class="status-form-row">
+              <label class="sr-only" for="med-name">Medication name</label>
+              <input id="med-name" class="status-input status-input-wide" type="text" maxlength="60" placeholder="Medication name" autocomplete="off" />
+              <label class="sr-only" for="med-dosage">Dosage</label>
+              <input id="med-dosage" class="status-input" type="text" maxlength="60" placeholder="Dosage (e.g. 500 mg)" autocomplete="off" />
+            </div>
+            <div class="status-form-row">
+              <label class="sr-only" for="med-times">Scheduled times</label>
+              <input id="med-times" class="status-input status-input-wide" type="text" placeholder="Times e.g. 08:00, 20:00" autocomplete="off" />
+              <button type="button" id="med-add-btn" class="secondary-btn">Add</button>
+            </div>
+            <p id="med-error" class="error-text" role="alert"></p>
+            <ul id="med-list" class="status-log med-schedule"></ul>
+            <p class="panel-note">Tip: say "I took my aspirin" in the chat to mark a dose taken.</p>
+          </section>
+
+        </div>
+      </section>
+
       <!-- ============ Knowledge base ============ -->
       <section id="view-knowledge" class="view" role="tabpanel" aria-labelledby="tab-knowledge" hidden>
         <section class="card kb" aria-labelledby="kb-heading">
@@ -240,13 +358,16 @@
   <script src="inventory.js"></script>
   <script src="inventory-intent.js"></script>
   <script src="item-art.js"></script>
+  <script src="item3d-models.js"></script>
   <script src="item3d.js"></script>
   <script src="inventory-ui.js"></script>
   <script src="scan.js"></script>
   <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="status.js"></script>
   <script src="map-store.js"></script>
   <script src="map-ui.js"></script>
   <script src="app.js"></script>
+  <script src="status-ui.js"></script>
   <script src="knowledge-ui.js"></script>
 </body>
 </html>

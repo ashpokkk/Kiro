@@ -1,0 +1,188 @@
+/* Survivor Status tab styles. Uses existing CSS variables — no new colors introduced. */
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.status-card { padding: 16px; }
+
+.status-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 14px 0 6px;
+}
+
+/* Notification area */
+.status-notif-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.status-notif-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  animation: entering 0.2s ease both;
+}
+
+.notif-reminder {
+  background: color-mix(in srgb, var(--warn) 15%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  color: var(--text);
+}
+
+.notif-success {
+  background: color-mix(in srgb, var(--accent) 15%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--text);
+}
+
+.notif-dismiss {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0 4px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.notif-dismiss:hover { color: var(--text); }
+
+/* Stats row */
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0;
+}
+.status-stat-label { font-size: 0.82rem; color: var(--muted); }
+.status-stat-value { font-weight: 700; font-size: 1.05rem; }
+
+/* Progress bar */
+.status-bar {
+  height: 8px;
+  background: var(--card-2);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+.status-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+.status-bar-fill.bar-low  { background: var(--warn); }
+.status-bar-fill.bar-full { background: var(--accent); }
+
+/* Warning inline bar */
+.status-warn {
+  color: var(--warn);
+  font-size: 0.82rem;
+  margin: 4px 0 0;
+}
+
+/* Forms */
+.status-form-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.status-input {
+  flex: 1 1 80px;
+  min-width: 60px;
+  min-height: 36px;
+  padding: 5px 10px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.status-input-wide  { flex: 2 1 140px; }
+.status-input-narrow { flex: 0 1 70px; min-width: 50px; }
+
+/* Log lists */
+.status-log {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.status-log-entry {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding: 2px 0;
+}
+
+/* Profile grid */
+.profile-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.profile-grid label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Medication schedule */
+.med-schedule { max-height: none; }
+.med-entry {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+.med-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.med-name { font-size: 0.9rem; }
+.med-del  { padding: 2px 8px; font-size: 0.75rem; }
+.med-times-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.med-time { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
+.med-time-label { color: var(--muted); }
+.dose-taken .med-time-label  { color: var(--accent); }
+.dose-overdue .med-time-label { color: var(--warn); }
+.dose-btn { padding: 2px 8px; font-size: 0.75rem; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .status-bar-fill { transition: none; }
+  .status-notif-bar { animation: none; }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .status-grid { grid-template-columns: 1fr; }
+  .profile-grid { grid-template-columns: 1fr; }
+  .profile-grid label { margin-top: 4px; }
+}

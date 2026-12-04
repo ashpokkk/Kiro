@@ -10,6 +10,7 @@ const { precheck } = require("./precheck");
 const { isWeaponRequest, declineResult, addDecline } = require("./guard");
 const { normalizeText } = require("./text");
 const { inventoryTool } = require("./inventory-tool");
+const { statusTool } = require("./status-tool");
 const { fallbackAssess, LEVELS } = require("./fallback");
 const ai = require("./ai");
 const knowledge = require("./knowledge");
@@ -160,6 +161,15 @@ async function runAgent(input) {
     if (inv) return inv;
   } catch (err) {
     console.error("inventory tool error:", err.message);
+  }
+
+  // Status requests ("I drank 500 ml", "I ate a granola bar", "I took my aspirin") are
+  // handled by the status tool, without an AI call.
+  try {
+    const stat = statusTool(normalizeText(message), input.status || null);
+    if (stat) return stat;
+  } catch (err) {
+    console.error("status tool error:", err.message);
   }
 
   if (ai.isConfigured()) {

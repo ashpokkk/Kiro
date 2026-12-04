@@ -69,6 +69,29 @@ async function geoapifyNearby(apiKey, category, lat, lng, radius) {
 
 const MODES = ["general", "apocalypse"];
 const MAX_MESSAGE_LENGTH = 2000;
+
+// Sanitize status payload from the client. Keeps only the shape statusTool needs.
+function sanitizeStatus(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const medications = Array.isArray(raw.medications)
+    ? raw.medications
+        .filter((m) => m && typeof m.name === "string")
+        .slice(0, 20)
+        .map((m) => ({
+          name:    String(m.name).slice(0, 60),
+          time:    typeof m.time === "string" ? m.time.slice(0, 10) : "",
+          taken:   !!m.taken,
+          overdue: !!m.overdue,
+        }))
+    : [];
+  const h = raw.hydration && typeof raw.hydration === "object" ? raw.hydration : {};
+  const n = raw.nutrition && typeof raw.nutrition === "object" ? raw.nutrition : {};
+  return {
+    hydration:   { consumedMl: Number(h.consumedMl) || 0, targetMl: Number(h.targetMl) || 2000 },
+    nutrition:   { consumedKcal: Number(n.consumedKcal) || 0, targetKcal: n.targetKcal ? Number(n.targetKcal) : null },
+    medications,
+  };
+}
 // Largest chat request body. The browser sends at most 30 history entries (user text up to
 // 2000 characters, replies up to 500) and 50 inventory items, about 45 KB of JSON.
 const MAX_BODY = "64kb";
@@ -136,7 +159,7 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
   });
 
   app.post("/api/chat", express.json({ limit: MAX_BODY }), async (req, res) => {
-    const { message, mode, inventory, history, previousUrgency } = req.body || {};
+    const { message, mode, inventory, history, previousUrgency, status } = req.body || {};
 
     // Every chat request counts, valid or not. The client IP is used only as a key here and
     // is never logged. A client already over its own limit does not use up the site-wide
@@ -175,6 +198,7 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
         message: message.trim(),
         mode,
         inventory: sanitizeInventory(inventory),
+        status: sanitizeStatus(status),
         history: sanitizeHistory(history),
         previousUrgency: sanitizeUrgency(previousUrgency),
       });
