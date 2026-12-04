@@ -549,8 +549,17 @@
         body: JSON.stringify({
           message,
           mode: reqMode,
-          inventory: reqMode === "apocalypse" ? window.SGInventoryUI.getPayload() : [],
+          inventory: window.SGInventoryUI ? window.SGInventoryUI.getPayload() : [],
           status: window.SGStatusUI ? window.SGStatusUI.getPayload() : null,
+          markers: (function() {
+            try {
+              const store = window.SGMapStore;
+              if (!store) return null;
+              const sess = window.sessionStorage;
+              const user = [...(store.load(sess, "general")), ...(store.load(sess, "apocalypse"))];
+              return { user: store.toPayload ? store.toPayload(user) : user.map((m) => ({ kind: m.kind, label: m.label, severity: m.severity || "", lat: m.lat, lng: m.lng })) };
+            } catch (_) { return null; }
+          })(),
           history: s.history,
           previousUrgency: s.previousUrgency,
         }),
@@ -578,6 +587,18 @@
         // Status request: apply ops and report what happened.
         if (sessions[reqMode] !== s) return;
         const text = statusReplyText(raw);
+        s.history = [...s.history, userEntry, { role: "assistant", text: text.slice(0, 500) }].slice(-MAX_HISTORY);
+        s.exchanges += 1;
+        s.lastError = "";
+        pending.kind = "agent";
+        pending.text = text;
+        delete pending.pending;
+        return;
+      }
+      if (raw && raw.origin === "map") {
+        // Map query answered without AI.
+        if (sessions[reqMode] !== s) return;
+        const text = typeof raw.answer === "string" ? raw.answer : "Map: no result.";
         s.history = [...s.history, userEntry, { role: "assistant", text: text.slice(0, 500) }].slice(-MAX_HISTORY);
         s.exchanges += 1;
         s.lastError = "";

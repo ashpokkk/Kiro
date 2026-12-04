@@ -76,6 +76,44 @@ function estimateKcal(label) {
 // Returns { origin:"status", ops:[], note } or null.
 function statusTool(message, status) {
   if (!message || typeof message !== "string") return null;
+
+  // ── Status queries (read, not write) ──────────────────────────────────────
+  const q = message.toLowerCase();
+
+  // Water query
+  if (/how (much|many) water|water (intake|today|consumed|drunk|left|remaining|target)|hydration (status|today|level)/.test(q)) {
+    if (!status || !status.hydration) return { origin: "status", ops: [], answer: "No hydration data recorded yet. Log some water in the Status tab or tell me how much you drank." };
+    const { consumedMl, targetMl } = status.hydration;
+    const remaining = Math.max(0, targetMl - consumedMl);
+    const pct = Math.round((consumedMl / targetMl) * 100);
+    return { origin: "status", ops: [], answer: "Hydration today: " + (consumedMl >= 1000 ? (consumedMl/1000).toFixed(1)+"L" : consumedMl+"ml") + " of " + (targetMl >= 1000 ? (targetMl/1000).toFixed(1)+"L" : targetMl+"ml") + " target (" + pct + "%). " + (remaining > 0 ? (remaining >= 1000 ? (remaining/1000).toFixed(1)+"L" : remaining+"ml") + " remaining." : "Target reached!") };
+  }
+
+  // Calories / food query
+  if (/how (much|many) (calori|kcal)|calori(e|es) (today|consumed|eaten|intake)|what.*(eaten|eat|food) today|food (today|log|intake)/.test(q)) {
+    if (!status || !status.nutrition) return { origin: "status", ops: [], answer: "No nutrition data recorded yet. Log a meal in the Status tab or tell me what you ate." };
+    const { consumedKcal, targetKcal } = status.nutrition;
+    const base = "Calories today: " + consumedKcal + " kcal";
+    const target = targetKcal ? " of " + targetKcal + " kcal target (" + Math.round((consumedKcal/targetKcal)*100) + "%)." : ". Set your profile in Status to see your daily target.";
+    return { origin: "status", ops: [], answer: base + target };
+  }
+
+  // Medication query
+  if (/(?:next|upcoming|when).*(dose|medication|meds?|pill|tablet)|miss(ed)? .*(dose|medication|meds?)|medication (status|today|schedule|taken)/.test(q)) {
+    if (!status || !Array.isArray(status.medications) || !status.medications.length) {
+      return { origin: "status", ops: [], answer: "No medications are recorded. Add them in the Status tab to track doses." };
+    }
+    const taken   = status.medications.filter((m) => m.taken);
+    const overdue = status.medications.filter((m) => m.overdue && !m.taken);
+    const upcoming= status.medications.filter((m) => !m.taken && !m.overdue);
+    const lines   = [];
+    if (taken.length)   lines.push("Taken today: " + taken.map((m) => m.name + " at " + m.time).join(", ") + ".");
+    if (overdue.length) lines.push("Overdue: " + overdue.map((m) => m.name + " (" + m.time + ")").join(", ") + ".");
+    if (upcoming.length) lines.push("Upcoming: " + upcoming.map((m) => m.name + " at " + m.time).join(", ") + ".");
+    if (!lines.length) lines.push("All doses are accounted for today.");
+    return { origin: "status", ops: [], answer: lines.join(" ") };
+  }
+
   const ops = [];
   const notes = [];
 

@@ -11,6 +11,7 @@ const { isWeaponRequest, declineResult, addDecline } = require("./guard");
 const { normalizeText } = require("./text");
 const { inventoryTool } = require("./inventory-tool");
 const { statusTool } = require("./status-tool");
+const { mapTool } = require("./map-tool");
 const { fallbackAssess, LEVELS } = require("./fallback");
 const ai = require("./ai");
 const knowledge = require("./knowledge");
@@ -146,8 +147,8 @@ function safetyReply({ message, mode, history = [], previousUrgency = null }) {
 // input: { message, mode: "general" | "apocalypse", inventory, history, previousUrgency }
 async function runAgent(input) {
   const { message, mode, history = [], previousUrgency = null } = input;
-  // Inventory is only used in apocalypse mode; general mode ignores it (saves tokens).
-  const inventory = mode === "apocalypse" && Array.isArray(input.inventory) ? input.inventory : [];
+  // Inventory is now sent in both modes so natural-language inventory management works everywhere.
+  const inventory = Array.isArray(input.inventory) ? input.inventory : [];
 
   const { finish, topics } = makeFinish(message, history, previousUrgency);
 
@@ -163,13 +164,21 @@ async function runAgent(input) {
     console.error("inventory tool error:", err.message);
   }
 
-  // Status requests ("I drank 500 ml", "I ate a granola bar", "I took my aspirin") are
-  // handled by the status tool, without an AI call.
+  // Status requests ("I drank 500 ml", "I ate a granola bar", "I took my aspirin",
+  // "how much water have I had?") are handled by the status tool, without an AI call.
   try {
     const stat = statusTool(normalizeText(message), input.status || null);
     if (stat) return stat;
   } catch (err) {
     console.error("status tool error:", err.message);
+  }
+
+  // Map queries ("find nearby hospitals", "what markers do I have?") answered without AI.
+  try {
+    const mapResult = mapTool(normalizeText(message), input.markers || null);
+    if (mapResult) return mapResult;
+  } catch (err) {
+    console.error("map tool error:", err.message);
   }
 
   if (ai.isConfigured()) {

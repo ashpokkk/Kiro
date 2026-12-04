@@ -67,6 +67,21 @@ async function geoapifyNearby(apiKey, category, lat, lng, radius) {
   });
 }
 
+// Sanitize map markers sent by the client.
+function sanitizeMarkers(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const user = Array.isArray(raw.user)
+    ? raw.user.slice(0, 40).map((m) => ({
+        kind:     String(m.kind  || "").slice(0, 20),
+        label:    String(m.label || "").slice(0, 60),
+        severity: String(m.severity || "").slice(0, 20),
+        lat:      Number(m.lat) || 0,
+        lng:      Number(m.lng) || 0,
+      })).filter((m) => m.kind && m.label)
+    : [];
+  return { user };
+}
+
 const MODES = ["general", "apocalypse"];
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -159,7 +174,7 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
   });
 
   app.post("/api/chat", express.json({ limit: MAX_BODY }), async (req, res) => {
-    const { message, mode, inventory, history, previousUrgency, status } = req.body || {};
+    const { message, mode, inventory, history, previousUrgency, status, markers } = req.body || {};
 
     // Every chat request counts, valid or not. The client IP is used only as a key here and
     // is never logged. A client already over its own limit does not use up the site-wide
@@ -199,6 +214,7 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
         mode,
         inventory: sanitizeInventory(inventory),
         status: sanitizeStatus(status),
+        markers: sanitizeMarkers(markers),
         history: sanitizeHistory(history),
         previousUrgency: sanitizeUrgency(previousUrgency),
       });
