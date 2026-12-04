@@ -23,6 +23,7 @@ const CASES = [
   ["Do I have a flashlight?", { kind: "item", name: "flashlight" }],
   ["I found a crowbar. Add it.", { kind: "ops", ops: [{ op: "add", name: "Crowbar", quantity: 1 }] }],
   ["I found a crowbar, add it", { kind: "ops", ops: [{ op: "add", name: "Crowbar", quantity: 1 }] }],
+  ["I found a first-aid kit", { kind: "ops", ops: [{ op: "add", name: "First-aid kit", quantity: 1 }] }],
   ["I have three more water bottles.", { kind: "ops", ops: [{ op: "add", name: "Water bottles", quantity: 3 }] }],
   ["Add 2 cans of tuna to my inventory", { kind: "ops", ops: [{ op: "add", name: "Cans of tuna", quantity: 2 }] }],
   ["Add 4 AA batteries", { kind: "ops", ops: [{ op: "add", name: "AA batteries", quantity: 4 }] }],
@@ -43,7 +44,6 @@ const NOT_INVENTORY = [
   "I used the stairs to get to the roof",
   "I have two more survivors with me",
   "Remove the debris from the door",
-  "I found a first-aid kit",
   "The main exit is blocked",
   "I lost my way in the dark",
 ];
@@ -77,8 +77,12 @@ test("adds reuse the stored name so loose names stack, but unrelated items stay 
   assert.equal(inventoryTool("Add 2 bottles of juice", stock, "apocalypse").ops[0].name, "Bottles of juice");
 });
 
-test("inventory commands are Apocalypse-only (General has no inventory)", () => {
-  assert.equal(inventoryTool("What's in my inventory?", stock, "general"), null);
+test("inventory queries and ops work in both modes from the one shared store", () => {
+  // General mode reads the same records (list, item) and applies add/use ops.
+  assert.equal(inventoryTool("What's in my inventory?", stock, "general").origin, "inventory");
+  assert.match(inventoryTool("How many water bottles do I have?", stock, "general").answer, /Water bottles \u00d75/);
+  const used = inventoryTool("I used two batteries", stock, "general");
+  assert.deepEqual(used.ops, [{ op: "use", name: "AA batteries", quantity: 2, found: true }]);
 });
 
 test("runAgent: inventory request gets an inventory reply; emergencies still come first", async () => {

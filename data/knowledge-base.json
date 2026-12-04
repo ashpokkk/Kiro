@@ -1,12 +1,18 @@
 {
-  "lastChecked": "2026-12-01",
+  "lastChecked": "2026-12-05",
   "note": "Short summaries of public guidance. Each entry cites the sources it is based on. This is not medical advice and does not replace local emergency services.",
   "topics": [
     {
       "id": "earthquakes",
       "group": "Disasters",
       "title": "Earthquakes",
-      "keywords": ["earthquake", "quake", "tremor", "aftershock", "shaking"],
+      "keywords": [
+        "earthquake",
+        "quake",
+        "tremor",
+        "aftershock",
+        "shaking"
+      ],
       "summary": "Strong shaking can throw objects around and damage buildings. The main protective action is to drop, cover, and hold on until the shaking stops.",
       "guidance": [
         "If you are inside, drop to your hands and knees, cover your head and neck with your arms, and hold on to sturdy furniture until the shaking stops.",
@@ -19,14 +25,24 @@
         "Standard homeowner's insurance does not cover earthquake damage, so check your own policy."
       ],
       "sources": [
-        { "title": "Earthquakes", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/earthquakes" }
+        {
+          "title": "Earthquakes",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/earthquakes"
+        }
       ]
     },
     {
       "id": "floods",
       "group": "Disasters",
       "title": "Floods",
-      "keywords": ["flood", "flooding", "flooded", "rising water", "flash flood"],
+      "keywords": [
+        "flood",
+        "flooding",
+        "flooded",
+        "rising water",
+        "flash flood"
+      ],
       "summary": "Floodwater can be deeper and faster than it looks. Most flood deaths come from walking or driving into it.",
       "guidance": [
         "Do not walk, swim, or drive through floodwaters. Turn around, don't drown.",
@@ -38,15 +54,29 @@
         "The National Weather Service states that 6 inches of fast-moving water can knock over an adult and 12 inches can carry away most cars."
       ],
       "sources": [
-        { "title": "Floods", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/floods" },
-        { "title": "Turn Around Don't Drown", "org": "National Weather Service", "url": "https://www.weather.gov/safety/flood-turn-around-dont-drown" }
+        {
+          "title": "Floods",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/floods"
+        },
+        {
+          "title": "Turn Around Don't Drown",
+          "org": "National Weather Service",
+          "url": "https://www.weather.gov/safety/flood-turn-around-dont-drown"
+        }
       ]
     },
     {
       "id": "severe-bleeding",
       "group": "First aid",
       "title": "Severe bleeding",
-      "keywords": ["bleed", "blood", "wound", "hemorrhage", "haemorrhage"],
+      "keywords": [
+        "bleed",
+        "blood",
+        "wound",
+        "hemorrhage",
+        "haemorrhage"
+      ],
       "summary": "Heavy bleeding can cause death within minutes. Call for help and press on the wound.",
       "guidance": [
         "Make sure the scene is safe, then call your local emergency number.",
@@ -59,15 +89,28 @@
         "Tourniquets are for trained use. Do not improvise this step without training."
       ],
       "sources": [
-        { "title": "ACS Stop the Bleed", "org": "American College of Surgeons", "url": "https://www.stopthebleed.org/" },
-        { "title": "Severe bleeding: First aid", "org": "Mayo Clinic", "url": "https://www.mayoclinic.org/first-aid/first-aid-severe-bleeding/basics/art-20056661" }
+        {
+          "title": "ACS Stop the Bleed",
+          "org": "American College of Surgeons",
+          "url": "https://www.stopthebleed.org/"
+        },
+        {
+          "title": "Severe bleeding: First aid",
+          "org": "Mayo Clinic",
+          "url": "https://www.mayoclinic.org/first-aid/first-aid-severe-bleeding/basics/art-20056661"
+        }
       ]
     },
     {
       "id": "snakebites",
       "group": "First aid",
       "title": "Snakebites",
-      "keywords": ["snake", "snakebite", "bitten by", "venom"],
+      "keywords": [
+        "snake",
+        "snakebite",
+        "bitten by",
+        "venom"
+      ],
       "summary": "A venomous snakebite needs urgent medical care. Prompt care reduces the risk of dying.",
       "guidance": [
         "Call your local emergency number right away. Do not spend time looking for or trying to catch the snake.",
@@ -81,15 +124,29 @@
         "Venom can cause paralysis that stops breathing, so medical attention is critical."
       ],
       "sources": [
-        { "title": "Snakebite", "org": "World Health Organization", "url": "https://www.who.int/health-topics/snakebite" },
-        { "title": "Venomous snake bites: first aid", "org": "American Red Cross", "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/venomous-snake-bites" }
+        {
+          "title": "Snakebite",
+          "org": "World Health Organization",
+          "url": "https://www.who.int/health-topics/snakebite"
+        },
+        {
+          "title": "Venomous snake bites: first aid",
+          "org": "American Red Cross",
+          "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/venomous-snake-bites"
+        }
       ]
     },
     {
       "id": "water-safety",
       "group": "Water and food",
       "title": "Water safety",
-      "keywords": ["water", "thirst", "dehydrat", "boil", "drinking"],
+      "keywords": [
+        "water",
+        "thirst",
+        "dehydrat",
+        "boil",
+        "drinking"
+      ],
       "summary": "During an emergency, tap, well, or surface water may be unsafe to drink until it is treated.",
       "guidance": [
         "Use bottled water if you have it.",
@@ -102,15 +159,32 @@
         "Use only plain, unscented bleach for disinfecting. Do not use scented or color-safe bleach."
       ],
       "sources": [
-        { "title": "Making water safe in an emergency", "org": "CDC", "url": "https://www.cdc.gov/water-emergency/safety/" },
-        { "title": "Build a kit", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/kit" }
+        {
+          "title": "Making water safe in an emergency",
+          "org": "CDC",
+          "url": "https://www.cdc.gov/water-emergency/safety/"
+        },
+        {
+          "title": "Build a kit",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/kit"
+        }
       ]
     },
     {
       "id": "food-safety",
       "group": "Water and food",
       "title": "Food safety",
-      "keywords": ["food", "fridge", "refrigerator", "freezer", "spoiled", "perishable", "power outage", "power cut"],
+      "keywords": [
+        "food",
+        "fridge",
+        "refrigerator",
+        "freezer",
+        "spoiled",
+        "perishable",
+        "power outage",
+        "power cut"
+      ],
       "summary": "When the power goes out, perishable food can become unsafe to eat.",
       "guidance": [
         "Keep refrigerator and freezer doors closed as much as possible.",
@@ -122,15 +196,31 @@
         "When in doubt, throw it out."
       ],
       "sources": [
-        { "title": "Keeping food safe during an emergency", "org": "USDA Food Safety and Inspection Service", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/keeping-food-safe-during" },
-        { "title": "Food safety during power outage", "org": "FoodSafety.gov", "url": "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage" }
+        {
+          "title": "Keeping food safe during an emergency",
+          "org": "USDA Food Safety and Inspection Service",
+          "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/keeping-food-safe-during"
+        },
+        {
+          "title": "Food safety during power outage",
+          "org": "FoodSafety.gov",
+          "url": "https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage"
+        }
       ]
     },
     {
       "id": "emergency-preparedness",
       "group": "Preparedness",
       "title": "Basic emergency preparedness",
-      "keywords": ["prepare", "preparedness", "emergency kit", "supply kit", "go bag", "bug out", "get ready"],
+      "keywords": [
+        "prepare",
+        "preparedness",
+        "emergency kit",
+        "supply kit",
+        "go bag",
+        "bug out",
+        "get ready"
+      ],
       "summary": "Ready.gov frames preparedness as three steps: get a supply kit, make a plan, and stay informed about the emergencies that could affect you.",
       "guidance": [
         "Keep water (one gallon per person per day for at least three days) and non-perishable food for several days.",
@@ -143,15 +233,30 @@
         "Your own needs may differ from the basic list. Adjust it for your household."
       ],
       "sources": [
-        { "title": "Build a kit", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/kit" },
-        { "title": "Make a plan", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/plan" }
+        {
+          "title": "Build a kit",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/kit"
+        },
+        {
+          "title": "Make a plan",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/plan"
+        }
       ]
     },
     {
       "id": "shelter-safety",
       "group": "Preparedness",
       "title": "Shelter and personal safety",
-      "keywords": ["shelter", "evacuat", "stay indoors", "safe room", "stay home", "lockdown"],
+      "keywords": [
+        "shelter",
+        "evacuat",
+        "stay indoors",
+        "safe room",
+        "stay home",
+        "lockdown"
+      ],
       "summary": "In many emergencies you may be told to shelter in place or to go to a shelter. Stay informed and follow the instructions of local authorities.",
       "guidance": [
         "Pay attention to local media and official alerts for news and instructions.",
@@ -164,7 +269,436 @@
         "Sealing a room with plastic sheeting is a temporary measure that needs materials prepared in advance."
       ],
       "sources": [
-        { "title": "Shelter", "org": "FEMA / Ready.gov", "url": "https://www.ready.gov/shelter" }
+        {
+          "title": "Shelter",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/shelter"
+        }
+      ]
+    },
+    {
+      "id": "hypothermia",
+      "group": "Environment",
+      "title": "Hypothermia and cold exposure",
+      "keywords": [
+        "hypothermi",
+        "freezing",
+        "frostbite",
+        "too cold",
+        "shivering",
+        "exposure"
+      ],
+      "summary": "Cold exposure lowers body temperature; severe hypothermia is a medical emergency.",
+      "guidance": [
+        "Get the person into a warm, dry place and out of the wind; remove wet clothing and cover with warm, dry layers including the head.",
+        "Warm the centre of the body first (chest, neck, groin) with blankets or skin-to-skin contact; give warm sweet drinks if fully alert.",
+        "Handle a very cold, confused or drowsy person gently and get emergency help; do not rub limbs or use direct high heat."
+      ],
+      "warnings": [
+        "Do not give alcohol; do not warm too fast with hot baths or heating pads on numb skin.",
+        "Someone who is drowsy or unresponsive needs emergency services, not just blankets."
+      ],
+      "sources": [
+        {
+          "title": "Winter Weather: Staying Safe",
+          "org": "CDC",
+          "url": "https://www.cdc.gov/disasters/winter/staysafe/index.html"
+        },
+        {
+          "title": "Cold Weather",
+          "org": "NWS / weather.gov",
+          "url": "https://www.weather.gov/safety/cold"
+        }
+      ]
+    },
+    {
+      "id": "heat-illness",
+      "group": "Environment",
+      "title": "Heat exhaustion and heat stroke",
+      "keywords": [
+        "heat exhaustion",
+        "heat rash",
+        "heat cramp",
+        "heatwave",
+        "hot weather",
+        "overheat"
+      ],
+      "summary": "Heat exhaustion can progress to heat stroke, which is life-threatening.",
+      "guidance": [
+        "Move to a cooler place, rest, and drink water or sports drinks in small sips if fully alert.",
+        "Heat stroke signs: confusion, fainting, hot dry or very sweaty skin, temperature over 39.4 C. Call emergency services and cool the person aggressively with wet cloths, shade and fanning.",
+        "Never leave anyone in a parked vehicle in heat."
+      ],
+      "warnings": [
+        "Do not give drinks to someone confused or unconscious.",
+        "Fans alone do not prevent heat illness in extreme heat."
+      ],
+      "sources": [
+        {
+          "title": "Heat Stress",
+          "org": "CDC / NIOSH",
+          "url": "https://www.cdc.gov/niosh/topics/heatstress/"
+        },
+        {
+          "title": "Heat Safety",
+          "org": "NWS / weather.gov",
+          "url": "https://www.weather.gov/safety/heat"
+        }
+      ]
+    },
+    {
+      "id": "lightning",
+      "group": "Environment",
+      "title": "Lightning",
+      "keywords": [
+        "lightning",
+        "thunderstorm",
+        "thunder"
+      ],
+      "summary": "No place outside is safe when thunder is heard; most lightning deaths happen outdoors.",
+      "guidance": [
+        "When thunder roars, go indoors: a substantial building or a metal-topped, enclosed vehicle.",
+        "Stay inside 30 minutes after the last thunder; avoid plumbing, corded electronics and windows.",
+        "If caught outside, avoid open fields, tall isolated trees, and water; being low does not make you safe."
+      ],
+      "warnings": [
+        "Do not lie flat on the ground in a storm.",
+        "Rubber soles and shelters like sheds or open vehicles do not protect from lightning."
+      ],
+      "sources": [
+        {
+          "title": "Lightning Safety",
+          "org": "NWS / weather.gov",
+          "url": "https://www.weather.gov/safety/lightning"
+        }
+      ]
+    },
+    {
+      "id": "wildfires",
+      "group": "Environment",
+      "title": "Wildfires",
+      "keywords": [
+        "wildfire",
+        "forest fire",
+        "bush fire",
+        "smoke inhalation",
+        "smoke in the air"
+      ],
+      "summary": "Wildfires spread fast; leaving early is the safest action.",
+      "guidance": [
+        "Evacuate as soon as authorities say so, or before, using routes away from the fire.",
+        "If trapped, stay inside a vehicle or building away from outside walls; cover nose and mouth with a cloth.",
+        "Wildfire smoke: stay indoors with windows closed; people with lung or heart conditions should follow their care plan."
+      ],
+      "warnings": [
+        "Do not wait to see the fire before leaving.",
+        "N95 masks help with particles but do not protect from carbon monoxide in heavy smoke."
+      ],
+      "sources": [
+        {
+          "title": "Wildfires",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/wildfires"
+        },
+        {
+          "title": "Wildfire Smoke",
+          "org": "EPA",
+          "url": "https://www.airnow.gov/wildfire"
+        }
+      ]
+    },
+    {
+      "id": "hurricanes",
+      "group": "Environment",
+      "title": "Hurricanes and tropical storms",
+      "keywords": [
+        "hurricane",
+        "typhoon",
+        "cyclone",
+        "storm surge",
+        "tropical storm"
+      ],
+      "summary": "Storm surge and flooding, not wind, cause most hurricane deaths.",
+      "guidance": [
+        "Evacuate when told to; do not stay in a surge zone or mobile home.",
+        "If sheltering, take refuge in an interior room on the lowest floor away from windows.",
+        "After the storm, avoid floodwater and downed power lines; assume water and food that touched floodwater are unsafe."
+      ],
+      "warnings": [
+        "The calm eye is not the end of the storm.",
+        "Generators must run outdoors, away from windows, or they cause carbon-monoxide poisoning."
+      ],
+      "sources": [
+        {
+          "title": "Hurricanes",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/hurricanes"
+        }
+      ]
+    },
+    {
+      "id": "tornadoes",
+      "group": "Environment",
+      "title": "Tornadoes",
+      "keywords": [
+        "tornado",
+        "twister",
+        "funnel cloud"
+      ],
+      "summary": "Tornadoes allow almost no warning time; the action is immediate.",
+      "guidance": [
+        "Go to a basement or an interior, windowless room on the lowest floor; protect your head and neck.",
+        "In a vehicle or mobile home, do not try to outrun a close tornado; get to a sturdy shelter or, as a last resort, a low ditch away from cars.",
+        "After it passes, watch for gas leaks and damaged lines; do not use open flames."
+      ],
+      "warnings": [
+        "Highway overpasses are not safe shelters.",
+        "Do not stay in a mobile home during a tornado warning."
+      ],
+      "sources": [
+        {
+          "title": "Tornadoes",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/tornadoes"
+        },
+        {
+          "title": "Tornado Safety",
+          "org": "NWS / weather.gov",
+          "url": "https://www.weather.gov/safety/tornado"
+        }
+      ]
+    },
+    {
+      "id": "power-outages",
+      "group": "Household",
+      "title": "Power outages",
+      "keywords": [
+        "power outage",
+        "blackout",
+        "electricity",
+        "no power",
+        "generator"
+      ],
+      "summary": "Outages turn quickly into food-safety, heat and carbon-monoxide problems.",
+      "guidance": [
+        "Keep fridge and freezer closed; a closed fridge keeps food safe about 4 hours, a full freezer about 48.",
+        "Run generators outdoors only, at least 20 feet from windows; never indoors, in a garage, or near vents.",
+        "Use flashlights, not candles; unplug electronics so a power surge does not damage them."
+      ],
+      "warnings": [
+        "Never heat a home with a gas stove or oven.",
+        "Carbon-monoxide from generators kills quietly; have a battery CO alarm if you use one."
+      ],
+      "sources": [
+        {
+          "title": "Power Outages",
+          "org": "FEMA / Ready.gov",
+          "url": "https://www.ready.gov/power-outages"
+        },
+        {
+          "title": "Food Safety in an Emergency",
+          "org": "USDA FSIS",
+          "url": "https://www.fsis.usda.gov/news-events/news-press-releases/keeping-food-safe-during-emergency"
+        }
+      ]
+    },
+    {
+      "id": "carbon-monoxide",
+      "group": "Household",
+      "title": "Carbon monoxide",
+      "keywords": [
+        "carbon monoxide",
+        "co poisoning",
+        "gas fumes",
+        "generator fumes"
+      ],
+      "summary": "CO is odourless and kills without warning; symptoms resemble the flu.",
+      "guidance": [
+        "Move everyone to fresh air immediately and call emergency services if anyone has headache, dizziness, nausea or confusion in a CO situation.",
+        "Install battery-backed CO alarms; test generators and fuel devices professionally.",
+        "Ventilate; never run engines or grills indoors or in attached garages."
+      ],
+      "warnings": [
+        "Do not return until the source is found and fixed by a professional.",
+        "Do not use a gas oven to heat a room."
+      ],
+      "sources": [
+        {
+          "title": "Carbon Monoxide Poisoning",
+          "org": "CDC",
+          "url": "https://www.cdc.gov/co/"
+        }
+      ]
+    },
+    {
+      "id": "burns",
+      "group": "First aid",
+      "title": "Burns",
+      "keywords": [
+        "burn",
+        "scald",
+        "burnt",
+        "burned"
+      ],
+      "summary": "Cool the burn; depth and size decide how urgent care is.",
+      "guidance": [
+        "Run cool (not ice) water over the burn for about 10 minutes or until pain eases.",
+        "Cover loosely with a clean, non-stick dressing or cling film; remove rings and tight items near the burn.",
+        "Get emergency help for burns larger than the person's palm, on the face, hands, feet, genitals, or any deep, white, charred or blistering burn, and for any electrical or chemical burn."
+      ],
+      "warnings": [
+        "Do not apply ice, butter or ointments; do not burst blisters.",
+        "Electrical burns need medical care even when the skin looks fine."
+      ],
+      "sources": [
+        {
+          "title": "First aid: Burns",
+          "org": "Mayo Clinic",
+          "url": "https://www.mayoclinic.org/first-aid/first-aid-burns/basics/art-20056649"
+        }
+      ]
+    },
+    {
+      "id": "broken-bones",
+      "group": "First aid",
+      "title": "Suspected broken bones",
+      "keywords": [
+        "broken",
+        "fracture",
+        "bone sticking",
+        "deformed limb"
+      ],
+      "summary": "Immobilise and get help; do not try to straighten the limb.",
+      "guidance": [
+        "Keep the limb still and support it in the position found; use padding and a makeshift splint only if you can do it without moving it.",
+        "Apply cold packs over clothing to reduce swelling, not directly on skin.",
+        "Get emergency help for open fractures, numbness, pale-blue skin below the injury, neck or back pain, or inability to move the limb."
+      ],
+      "warnings": [
+        "Do not move a person with a suspected spine injury unless there is immediate danger.",
+        "Do not give food or drink; surgery may be needed."
+      ],
+      "sources": [
+        {
+          "title": "First aid: Fractures",
+          "org": "Mayo Clinic",
+          "url": "https://www.mayoclinic.org/first-aid/first-aid-fractures/basics/art-20056641"
+        }
+      ]
+    },
+    {
+      "id": "choking",
+      "group": "First aid",
+      "title": "Choking",
+      "keywords": [
+        "choking",
+        "heimlich",
+        "something stuck in the throat",
+        "can't swallow"
+      ],
+      "summary": "A person who cannot cough or speak needs abdominal thrusts immediately.",
+      "guidance": [
+        "Ask: are you choking? If they cannot speak or cough, call for help and give 5 back blows, then 5 abdominal thrusts, and repeat.",
+        "If the person becomes unresponsive, lower them to the floor, call emergency services and start CPR if trained.",
+        "If alone and choking, use a chair back for self-administered abdominal thrusts or get anyone's attention."
+      ],
+      "warnings": [
+        "Do not give water or pat a person who can still cough forcefully; encourage coughing instead.",
+        "See a doctor after any choking episode with abdominal thrusts; internal injury is possible."
+      ],
+      "sources": [
+        {
+          "title": "CPR & First Aid",
+          "org": "American Heart Association",
+          "url": "https://cpr.heart.org"
+        }
+      ]
+    },
+    {
+      "id": "diabetic-emergency",
+      "group": "First aid",
+      "title": "Low blood sugar",
+      "keywords": [
+        "diabet",
+        "blood sugar",
+        "hypoglycemi",
+        "insulin",
+        "sugar crash"
+      ],
+      "summary": "Low blood sugar can look like drunkenness and worsens fast; it is easy to treat early.",
+      "guidance": [
+        "If the person is alert with signs of low blood sugar (shaky, sweaty, confused, irritable), give 15 g of fast sugar: juice, regular soft drink, glucose tablets.",
+        "Recheck after 15 minutes and repeat once; follow with a longer-acting snack with protein and starch.",
+        "If unconscious or unable to swallow, call emergency services; nothing by mouth."
+      ],
+      "warnings": [
+        "Do not give food or drink to a drowsy or unconscious person.",
+        "Do not give diet drinks; they contain no sugar."
+      ],
+      "sources": [
+        {
+          "title": "Diabetes",
+          "org": "CDC",
+          "url": "https://www.cdc.gov/diabetes/"
+        }
+      ]
+    },
+    {
+      "id": "water-purification",
+      "group": "Water",
+      "title": "Making water safe",
+      "keywords": [
+        "purif",
+        "disinfect",
+        "water treat",
+        "unsafe water",
+        "contaminated water",
+        "filter water"
+      ],
+      "summary": "In emergencies, boiling or plain bleach can make water safe; filter first if cloudy.",
+      "guidance": [
+        "Boil water at a rolling boil for 1 minute (3 minutes above 2000 m); let it cool before drinking.",
+        "If boiling is impossible, add unscented household bleach (about 8 drops or 0.5 ml per 4 litres of clear water; double if cloudy), mix and wait 30 minutes. Water should smell faintly of chlorine.",
+        "Cloudy water: filter through a clean cloth first, then boil or disinfect."
+      ],
+      "warnings": [
+        "Do not use bleach with added scents, dyes or cleaners; measure, do not guess.",
+        "Disinfection does not remove chemical contamination or salt."
+      ],
+      "sources": [
+        {
+          "title": "Emergency Disinfection of Drinking Water",
+          "org": "EPA",
+          "url": "https://www.epa.gov/groundwater-and-drinking-water/emergency-disinfection-drinking-water"
+        }
+      ]
+    },
+    {
+      "id": "rip-currents",
+      "group": "Water",
+      "title": "Rip currents",
+      "keywords": [
+        "rip current",
+        "undertow",
+        "pulled out to sea",
+        "caught in a current"
+      ],
+      "summary": "Rip currents pull swimmers away from shore; swimming against them causes the drowning.",
+      "guidance": [
+        "Do not fight the current directly; swim parallel to the beach until free, then angle back to shore.",
+        "If you cannot swim out of it, float and wave for help; the current weakens further out.",
+        "To help someone, do not enter the water; throw a flotation aid and call lifeguards or emergency services."
+      ],
+      "warnings": [
+        "Never swim against a rip current straight back to shore.",
+        "Even strong swimmers tire quickly; floating is often the safer choice."
+      ],
+      "sources": [
+        {
+          "title": "Rip Current Safety",
+          "org": "NWS / weather.gov",
+          "url": "https://www.weather.gov/safety/rip-current"
+        }
       ]
     }
   ]

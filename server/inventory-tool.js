@@ -31,8 +31,9 @@ function inventoryTool(message, items, mode) {
   // should work in General mode too so survivors can track supplies naturally.
   const intent = parse(message, items);
   if (!intent) return null;
-  // In General mode, only handle add/use/remove ops and list queries — not apocalypse lore questions.
-  if (mode !== "apocalypse" && intent.kind !== "ops" && intent.kind !== "list") return null;
+  // Inventory reads and add/use/remove ops work in both modes; General mode
+  // skips only apocalypse-lore phrasings the parser cannot classify.
+  if (mode !== "apocalypse" && !["ops", "list", "item"].includes(intent.kind)) return null;
   if (mode !== "apocalypse" && intent.kind === "ops" &&
       !intent.ops.some((o) => ["add","use","remove"].includes(o.op))) return null;
   const base = { origin: "inventory", mode };

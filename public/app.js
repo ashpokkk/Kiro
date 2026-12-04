@@ -120,7 +120,13 @@
   }
 
   // ---------- Sessions ----------
+  const newSessionId = () =>
+    window.crypto && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : ("s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+
   const freshSession = () => ({
+    id: newSessionId(), // identifies the conversation to the server-side situation memory
     history: [], // [{ role: "user" | "assistant", text }] sent to the agent
     previousUrgency: null,
     exchanges: 0,
@@ -150,6 +156,7 @@
       }
       s.previousUrgency = LEVELS.includes(raw.previousUrgency) ? raw.previousUrgency : null;
       s.exchanges = Number.isInteger(raw.exchanges) && raw.exchanges > 0 ? raw.exchanges : 0;
+      if (typeof raw.id === "string" && raw.id) s.id = raw.id; // keep the same server-side situation record
       if (Array.isArray(raw.messages)) {
         s.messages = raw.messages
           .filter((m) => m && ["user", "agent", "error"].includes(m.kind) && typeof m.text === "string")
@@ -171,6 +178,7 @@
       store.setItem(
         SESSION_KEY(mode),
         JSON.stringify({
+          id: s.id,
           history: s.history,
           previousUrgency: s.previousUrgency,
           exchanges: s.exchanges,
@@ -549,17 +557,9 @@
         body: JSON.stringify({
           message,
           mode: reqMode,
-          inventory: window.SGInventoryUI ? window.SGInventoryUI.getPayload() : [],
-          status: window.SGStatusUI ? window.SGStatusUI.getPayload() : null,
-          markers: (function() {
-            try {
-              const store = window.SGMapStore;
-              if (!store) return null;
-              const sess = window.sessionStorage;
-              const user = [...(store.load(sess, "general")), ...(store.load(sess, "apocalypse"))];
-              return { user: store.toPayload ? store.toPayload(user) : user.map((m) => ({ kind: m.kind, label: m.label, severity: m.severity || "", lat: m.lat, lng: m.lng })) };
-            } catch (_) { return null; }
-          })(),
+          clientId: window.SGAppSync ? window.SGAppSync.clientId() : null,
+          sessionId: s.id,
+          location: window.SGMapUI ? window.SGMapUI.getLocation() : null,
           history: s.history,
           previousUrgency: s.previousUrgency,
         }),
@@ -570,6 +570,9 @@
         throw new Error(detail || "Request failed (" + res.status + ")");
       }
       const raw = await res.json();
+      // A server-confirmed application state (chat-initiated inventory/status
+      // changes were already applied server-side) canonicalizes the UI.
+      if (raw && raw.appState && window.SGAppSync) window.SGAppSync.acceptState(raw.appState);
       if (raw && raw.origin === "inventory") {
         // Inventory request: apply it to the one inventory store, then report what actually
         // happened. The assessment panels keep the last assessment.

@@ -157,18 +157,24 @@ input, select { font: inherit; color: var(--text); }
 .badge-moderate { background: #ffd21f; color: #1b1f23; }
 .badge-low { background: #3dbb4a; color: #0a1a0c; }
 
+/* ---------- Assess view layout ---------- */
+/* Two-column grid: left = chat, right = situation + plan.
+   The chat card has its own scrollable message log — the input and
+   Quick Updates stay pinned at the bottom. The right column stacks
+   normally so the page scrolls for the plan on desktop too, keeping
+   the layout simple and predictable across screen sizes. */
 .assess-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .results { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
-/* ---------- Chat ---------- */
-.chat { display: flex; flex-direction: column; min-height: 520px; }
-.messages { flex: 1; min-height: 140px; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 8px; }
+/* Chat card: flex column so the message log expands and the input stays put */
+.chat { display: flex; flex-direction: column; min-height: 480px; height: 70vh; max-height: 820px; }
+.messages { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 8px; }
 .msg { max-width: 92%; padding: 10px 12px; border-radius: var(--radius-sm); white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); }
 .msg.user { align-self: flex-end; background: var(--user-bubble); }
 .msg.agent { align-self: flex-start; background: var(--agent-bubble); }
 .msg.error { align-self: flex-start; background: var(--error-bg); border-color: var(--danger); color: var(--danger-text); }
 
-.quick { margin-top: 8px; }
+.quick { margin-top: 8px; flex: 0 0 auto; }
 .quick-title { margin: 0 0 8px; font-family: var(--font-head); font-size: 1.1rem; }
 .quick-title:empty { display: none; }
 .quick-list { list-style: none; margin: 0; padding: 0; }
@@ -201,7 +207,7 @@ input, select { font: inherit; color: var(--text); }
 }
 .qp-chip:hover { border-color: var(--accent); color: var(--accent); }
 
-.chat-form { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.chat-form { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); flex: 0 0 auto; }
 .chat-form input {
   flex: 1;
   min-width: 0;
@@ -360,7 +366,8 @@ input, select { font: inherit; color: var(--text); }
   .stat-value { font-size: 1.7rem; }
   .stat-text { font-size: 1.05rem; }
   .assess-grid { grid-template-columns: minmax(0, 1fr); }
-  .chat { min-height: 0; }
+  .chat { height: 55vh; min-height: 300px; max-height: none; }
+  #plan-panel { max-height: none; overflow-y: visible; }
   .kb-body { grid-template-columns: minmax(0, 1fr); }
   .kb-list { flex-direction: row; flex-wrap: wrap; }
   .kb-list li { flex: 1 1 160px; }

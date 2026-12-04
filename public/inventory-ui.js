@@ -73,7 +73,30 @@
   function persist() {
     const saved = storage ? SGInventory.save(storage, items) : false;
     invNote.textContent = saved ? "" : "Storage is unavailable, so this inventory will be lost when you reload the page.";
+    // The server is authoritative when reachable; this page's change is pushed
+    // with a revision check. The localStorage copy above is the offline cache.
+    if (window.SGAppSync) window.SGAppSync.schedulePush();
     return saved;
+  }
+
+  // Server-confirmed state replaces the local model. No push: the server
+  // already has this exact state.
+  function setServerState(rawItems) {
+    if (!Array.isArray(rawItems)) return;
+    const clean = rawItems
+      .map((i) => {
+        if (!i || typeof i.name !== "string") return null;
+        const v = SGInventory.validate(i.name, String(i.quantity), "");
+        if (!v.ok) return null;
+        return { id: typeof i.id === "string" && i.id ? i.id : i.name.replace(/\s+/g, "") + "-" + items.length, name: v.name, quantity: v.quantity, category: v.category };
+      })
+      .filter(Boolean)
+      .slice(0, 50);
+    items = clean;
+    if (storage) SGInventory.save(storage, items);
+    if (!items.some((i) => i.id === selectedId)) selectedId = null;
+    render();
+    document.dispatchEvent(new CustomEvent("sg:inventory"));
   }
 
   function summary() {
@@ -495,5 +518,11 @@
   render();
   if (!storage) persist();
 
-  window.SGInventoryUI = { getPayload: () => SGInventory.toPayload(items), summary, apply };
+  window.SGInventoryUI = {
+    getPayload: () => SGInventory.toPayload(items),
+    getItems: () => items,
+    setServerState,
+    summary,
+    apply,
+  };
 })();

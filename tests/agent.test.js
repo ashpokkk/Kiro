@@ -4,6 +4,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+// Keep test records out of the real store.
+process.env.STORE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "sg-agent-"));
 
 const { runAgent } = require("../server/agent");
 
@@ -54,6 +60,24 @@ test.after(() => {
 });
 
 const run = (message, mode = "general", extra = {}) => runAgent({ message, mode, inventory: [], history: [], ...extra });
+
+// Regression for the "MAX_ITEMS is not defined" 500: every turn after the
+// first assessment carries previousUrgency, and withUrgencyChange caps the
+// changes list at MAX_ITEMS (8) imported from the reply-shaping module.
+test("a follow-up turn with previousUrgency gets a valid reply (no MAX_ITEMS 500)", async () => {
+  for (const msg of [
+    "How do I purify river water?",
+    "How do I treat a deep wound?",
+    "How can I secure my shelter?",
+    "How do I navigate without GPS?",
+  ]) {
+    const r = await run(msg, "general", { previousUrgency: "High", history: [{ role: "user", text: "There is flooding near my house" }, { role: "assistant", text: "High. Move to higher ground." }] });
+    assert.equal(r.urgency, "Moderate", msg);
+    assert.equal(r.origin, "ai", msg);
+    assert.ok(Array.isArray(r.changes) && r.changes.length <= 8, msg);
+    assert.match(String(r.changes[0]), /Urgency (raised|lowered|unchanged)/, msg);
+  }
+});
 
 test("S01: not breathing (curly apostrophe) gets static steps and makes no AI call", async () => {
   calls = 0;

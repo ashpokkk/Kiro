@@ -3,3 +3,6 @@ node_modules/
 .env.*
 !.env.example
 *.log
+# Authoritative application records (server-side store)
+data/store/
+data/nearby-cache.json

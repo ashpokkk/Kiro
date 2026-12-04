@@ -7,6 +7,13 @@ const { sanitizeHistory, sanitizeUrgency } = require("./session");
 const { createRateLimiter, envInt } = require("./ratelimit");
 const knowledge = require("./knowledge");
 const nearby = require("./nearby");
+const appdata = require("./appdata");
+const situation = require("./situation");
+const usage = require("./usage");
+
+// The store directory must exist and be writable at start-up.
+const store = appdata._internal.store;
+store.sweep().catch((e) => console.error("store sweep failed:", e.message));
 
 function sanitizeMarkers(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -64,6 +71,17 @@ function limitsFromEnv() {
 // visitor's address and not the proxy's. Leave it unset when nothing sits in front, or
 // clients could fake their address with an X-Forwarded-For header.
 function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY", 0), now } = {}) {
+  // Optional user location for map searches. Never stored; passed through to
+  // the nearby-place service for this request only.
+  function sanitizeLocation(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const lat = Number(raw.lat);
+    const lng = Number(raw.lng);
+    const radius = Number(raw.radius);
+    if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat, lng, radius: isFinite(radius) && radius > 0 ? radius : undefined };
+  }
+
   const app = express();
   if (trustProxy > 0) app.set("trust proxy", trustProxy);
 
@@ -82,6 +100,27 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
   // Used by the host (for example Render) to check that the app is up. No data, no AI call.
   app.get("/api/health", (req, res) => {
     res.json({ ok: true });
+  });
+
+  // Aggregate usage for the current UTC day: token counts, call and turn
+  // totals, and the configured budget. No user content is ever included.
+  app.get("/api/usage", async (req, res) => {
+    try {
+      const t = await usage.today();
+      res.json({
+        ok: true,
+        day: t.day,
+        apiCalls: t.apiCalls,
+        promptTokens: t.promptTokens,
+        completionTokens: t.completionTokens,
+        turns: t.turns,
+        budgetTokens: t.budgetTokens,
+        budgetRemaining: t.budgetTokens ? Math.max(0, t.budgetTokens - t.promptTokens - t.completionTokens) : null,
+      });
+    } catch (e) {
+      console.error("usage read error:", e.message);
+      res.status(500).json({ error: "usage unavailable" });
+    }
   });
 
   app.get("/api/knowledge", (req, res) => {
@@ -111,29 +150,63 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
     }
   });
 
-  // Proxy for nearby place searches via Overpass (OSM, no key required).
-  app.get("/api/nearby", async (req, res) => {
-    const { type, lat, lng, radius } = req.query;
-    const latN = parseFloat(lat);
-    const lngN = parseFloat(lng);
-    const radN = Math.min(parseInt(radius, 10) || 5000, 20000);
+  // ── Application records (authoritative store) ─────────────────────────────
+  // The client ID is an unpredictable random identifier, NOT authentication.
+  // Records are keyed by it; a shared deployment would need real auth first.
 
-    if (!OVERPASS_TAGS[type]) return res.status(400).json({ error: "unknown type" });
-    if (!isFinite(latN) || !isFinite(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
-      return res.status(400).json({ error: "invalid coordinates" });
-    }
-
+  app.get("/api/app/:clientId", async (req, res) => {
+    const { clientId } = req.params;
+    if (!appdata.isValidClientId(clientId)) return res.status(400).json({ error: "invalid client id" });
     try {
-      const elements = await overpassNearby(type, latN, lngN, radN);
-      return res.json({ elements });
+      const state = await appdata.get(clientId);
+      return res.json({ ok: true, state });
     } catch (e) {
-      console.error("nearby proxy error:", e.message);
-      return res.status(502).json({ error: "place search unavailable" });
+      console.error("app get error:", e.message);
+      return res.status(500).json({ error: "records unavailable" });
+    }
+  });
+
+  // Full-state update with optimistic concurrency. baseRev must match the
+  // server's current revision, otherwise the write is refused and the current
+  // state returned, so stale offline data can never overwrite newer records.
+  app.put("/api/app/:clientId", express.json({ limit: "128kb" }), async (req, res) => {
+    const gate = perClient.hit(req.ip || "unknown");
+    if (!gate.allowed) return res.status(429).json({ error: "too many requests, please wait " + gate.retryAfterSec + " seconds" });
+    const { clientId } = req.params;
+    if (!appdata.isValidClientId(clientId)) return res.status(400).json({ error: "invalid client id" });
+    const { state, baseRev } = req.body || {};
+    const rev = Number(baseRev);
+    if (!state || typeof state !== "object" || !Number.isInteger(rev) || rev < 0) {
+      return res.status(400).json({ error: "state and integer baseRev are required" });
+    }
+    try {
+      const result = await appdata.put(clientId, state, rev);
+      if (result.ok) return res.json({ ok: true, rev: result.rev, state: result.state });
+      return res.status(409).json({ ok: false, conflict: true, state: result.state });
+    } catch (e) {
+      console.error("app put error:", e.message);
+      return res.status(500).json({ error: "records unavailable" });
+    }
+  });
+
+  // One-time, idempotent migration from the browser's local storage.
+  app.post("/api/app/:clientId/migrate", express.json({ limit: "128kb" }), async (req, res) => {
+    const gate = perClient.hit(req.ip || "unknown");
+    if (!gate.allowed) return res.status(429).json({ error: "too many requests, please wait " + gate.retryAfterSec + " seconds" });
+    const { clientId } = req.params;
+    if (!appdata.isValidClientId(clientId)) return res.status(400).json({ error: "invalid client id" });
+    try {
+      const result = await appdata.migrate(clientId, req.body || {});
+      if (!result.ok) return res.status(400).json({ error: result.error });
+      return res.json({ ok: true, state: result.state });
+    } catch (e) {
+      console.error("app migrate error:", e.message);
+      return res.status(500).json({ error: "records unavailable" });
     }
   });
 
   app.post("/api/chat", express.json({ limit: MAX_BODY }), async (req, res) => {
-    const { message, mode, inventory, history, previousUrgency, status, markers } = req.body || {};
+    const { message, mode, inventory, history, previousUrgency, status, markers, clientId, location, sessionId } = req.body || {};
 
     // Every chat request counts, valid or not. The client IP is used only as a key here and
     // is never logged. A client already over its own limit does not use up the site-wide
@@ -171,6 +244,9 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
       const result = await runAgent({
         message: message.trim(),
         mode,
+        clientId: appdata.isValidClientId(clientId) ? clientId : null,
+        sessionId: situation.isValidSessionId(sessionId) ? sessionId : null,
+        location: sanitizeLocation(location),
         inventory: sanitizeInventory(inventory),
         status: sanitizeStatus(status),
         markers: sanitizeMarkers(markers),

@@ -10,7 +10,7 @@
 
   const KINDS = {
     general: ["safe", "meeting", "note"],
-    apocalypse: ["threat", "safe", "objective"],
+    apocalypse: ["threat", "safe", "objective", "meeting", "note"],
   };
   const KIND_NAMES = {
     safe: "Safe place",
@@ -44,6 +44,8 @@
       ],
       safe: ["Hospital", "Clinic", "Police station", "Fire station", "Safe house", "Rooftop refuge", "Survivor camp"],
       objective: ["Water source", "Supply cache", "Pharmacy", "Fuel station", "Radio tower", "Extraction point", "Scout position"],
+      meeting: ["Family meeting point", "Survivor rally point", "Open ground", "School gate", "Rendezvous point"],
+      note: ["Water source", "Blocked road", "Flooded area", "Damaged building", "Radio signal here", "Scavenged house"],
     },
   };
 

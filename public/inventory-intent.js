@@ -144,6 +144,7 @@
         lastFound = { name: cleanName(m[3]), quantity: toQty(m[2]) || 1 };
         // "I have/found/got X" on its own (not followed by "add it") — add directly.
         ops.push({ op: "add", ...lastFound });
+        lastFound = null; // consumed: a later "add it" must not add it twice
       }
     }
     const good = ops.filter((o) => o.name).map((o) => ({ ...o, name: restoreCase(String(message || "").replace(/[\u2018\u2019]/g, "'"), o.name) }));

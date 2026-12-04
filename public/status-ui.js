@@ -15,6 +15,40 @@
   let medication = store ? S.loadMedication(store) : S.defaultMedication();
   let dismissed  = store ? S.loadDismissed(store)  : {};
 
+  // Saves every status section to the offline cache and schedules a push to
+  // the authoritative server store (revision-checked).
+  function saveAll() {
+    if (store) {
+      S.saveHydration(store, hydration);
+      S.saveNutrition(store, nutrition);
+      S.saveProfile(store, profile);
+      S.saveMedication(store, medication);
+    }
+    if (window.SGAppSync) window.SGAppSync.schedulePush();
+  }
+
+  // Server-confirmed state replaces the local model. No push: the server
+  // already holds this state.
+  function setServerState(raw) {
+    if (!raw || typeof raw !== "object") return;
+    if (raw.hydration) { hydration = S.loadHydration({ getItem: () => JSON.stringify(raw.hydration) }); }
+    if (raw.nutrition) { nutrition = S.loadNutrition({ getItem: () => JSON.stringify(raw.nutrition) }); }
+    if (raw.profile) { profile = S.loadProfile({ getItem: () => JSON.stringify(raw.profile) }); }
+    if (raw.medication) { medication = S.loadMedication({ getItem: () => JSON.stringify(raw.medication) }); }
+    if (store) {
+      S.saveHydration(store, hydration);
+      S.saveNutrition(store, nutrition);
+      S.saveProfile(store, profile);
+      S.saveMedication(store, medication);
+    }
+    renderAll();
+    document.dispatchEvent(new CustomEvent("sg:status", { detail: { kind: "server" } }));
+  }
+
+  function getRawStatus() {
+    return { hydration, nutrition, profile, medication };
+  }
+
   // ── Element refs ──────────────────────────────────────────────────────────
   const notifArea     = document.getElementById("status-notif");
 
@@ -227,7 +261,7 @@
       del.type = "button";
       del.addEventListener("click", () => {
         const r = S.removeMedication(medication, m.id);
-        if (r.ok) { medication = r.medication; if (store) S.saveMedication(store, medication); renderMedication(); }
+        if (r.ok) { medication = r.medication; saveAll(); renderMedication(); }
       });
       header.append(title, del);
       li.appendChild(header);
@@ -246,7 +280,7 @@
             const r = S.recordDose(medication, m.id, true);
             if (r.ok) {
               medication = r.medication;
-              if (store) S.saveMedication(store, medication);
+              saveAll();
               showNotif("dose-" + m.id + "-" + t, "success", m.name + " at " + t + " marked as taken.");
               renderMedication();
             }
@@ -277,7 +311,7 @@
     const r = S.addWater(hydration, parseInt(hydWaterInput.value, 10));
     if (!r.ok) { showNotif("hyd-err", "reminder", r.error); return; }
     hydration = r.hydration;
-    if (store) S.saveHydration(store, hydration);
+    saveAll();
     const ml = parseInt(hydWaterInput.value, 10);
     hydWaterInput.value = "";
     clearNotif("hyd-err");
@@ -290,7 +324,7 @@
     const r = S.setWaterTarget(hydration, parseInt(hydTargetInput.value, 10));
     if (!r.ok) { showNotif("hyd-tgt-err", "reminder", r.error); return; }
     hydration = r.hydration;
-    if (store) S.saveHydration(store, hydration);
+    saveAll();
     clearNotif("hyd-tgt-err");
     showNotif("hyd-tgt-ok", "success", "Target set to " + fmtL(r.hydration.targetMl) + ".");
     renderHydration();
@@ -302,7 +336,7 @@
     const r     = S.addMeal(nutrition, label || "Meal", nutMealKcal.value);
     if (!r.ok) { nutError.textContent = r.error; return; }
     nutrition = r.nutrition;
-    if (store) S.saveNutrition(store, nutrition);
+    saveAll();
     nutMealLabel.value = "";
     nutMealKcal.value  = "";
     nutError.textContent = "";
@@ -322,6 +356,7 @@
         activityLevel: profActivity && profActivity.value || null,
       });
       if (store) S.saveProfile(store, profile);
+      saveAll();
       renderNutrition();
     });
   }
@@ -345,7 +380,7 @@
     const r = S.addMedication(medication, name, dosage, times.length ? times : ["08:00"]);
     if (!r.ok) { medError.textContent = r.error; return; }
     medication = r.medication;
-    if (store) S.saveMedication(store, medication);
+    saveAll();
     medName.value   = "";
     medDosage.value = "";
     medTimes.value  = "";
@@ -372,15 +407,15 @@
       try {
         if (op.kind === "water") {
           const r = S.addWater(hydration, op.ml);
-          if (r.ok) { hydration = r.hydration; if (store) S.saveHydration(store, hydration); }
+          if (r.ok) { hydration = r.hydration; saveAll(); }
           results.push({ ok: r.ok, text: r.ok ? "Logged " + op.ml + " ml of water." : r.error });
         } else if (op.kind === "meal") {
           const r = S.addMeal(nutrition, op.label, op.kcal);
-          if (r.ok) { nutrition = r.nutrition; if (store) S.saveNutrition(store, nutrition); }
+          if (r.ok) { nutrition = r.nutrition; saveAll(); }
           results.push({ ok: r.ok, text: r.ok ? "Logged " + (op.label || "meal") + " (" + op.kcal + " kcal)." : r.error });
         } else if (op.kind === "dose") {
           const r = S.recordDose(medication, op.medId, true);
-          if (r.ok) { medication = r.medication; if (store) S.saveMedication(store, medication); }
+          if (r.ok) { medication = r.medication; saveAll(); }
           results.push({ ok: r.ok, text: r.ok ? "Marked dose taken for " + op.medName + "." : r.error });
         }
       } catch (err) {
@@ -392,7 +427,7 @@
     return results;
   }
 
-  window.SGStatusUI = { getPayload, applyOps, refresh: renderAll };
+  window.SGStatusUI = { getPayload, getRawStatus, setServerState, applyOps, refresh: renderAll };
 
   renderAll();
 })();
