@@ -13,6 +13,7 @@
   const input = document.getElementById("chat-input");
   const sendBtn = document.getElementById("send-btn");
   const newSessionBtn = document.getElementById("new-session-btn");
+  const resolveBtn = document.getElementById("resolve-btn");
   const sessionInfoEl = document.getElementById("session-info");
   const situationEl = document.getElementById("situation-content");
   const bannerEl = document.getElementById("fiction-banner");
@@ -129,6 +130,7 @@
     id: newSessionId(), // identifies the conversation to the server-side situation memory
     history: [], // [{ role: "user" | "assistant", text }] sent to the agent
     previousUrgency: null,
+    criticalResolved: false, // set only by the "Situation resolved" button
     exchanges: 0,
     messages: [], // [{ kind: "user" | "agent" | "error", text, pending? }]
     last: null, // last cleaned result
@@ -155,6 +157,7 @@
           .slice(-MAX_HISTORY);
       }
       s.previousUrgency = LEVELS.includes(raw.previousUrgency) ? raw.previousUrgency : null;
+      s.criticalResolved = raw.criticalResolved === true;
       s.exchanges = Number.isInteger(raw.exchanges) && raw.exchanges > 0 ? raw.exchanges : 0;
       if (typeof raw.id === "string" && raw.id) s.id = raw.id; // keep the same server-side situation record
       if (Array.isArray(raw.messages)) {
@@ -181,6 +184,7 @@
           id: s.id,
           history: s.history,
           previousUrgency: s.previousUrgency,
+          criticalResolved: s.criticalResolved,
           exchanges: s.exchanges,
           messages: s.messages.filter((m) => !m.pending).slice(-MAX_SAVED_MESSAGES),
           last: s.last,
@@ -402,6 +406,17 @@
     ).slice(0, 500);
   }
 
+  // Structured follow-up context sent with every chat request: the last reply's open
+  // questions and plan steps as their own fields, plus the resolve marker. The server
+  // never has to parse these out of the digest string.
+  function sessionContext(s) {
+    return {
+      openQuestions: s.last && Array.isArray(s.last.questions) ? s.last.questions.slice(0, 3) : [],
+      currentPlan: s.last && s.last.plan ? s.last.plan.do.slice(0, 8) : [],
+      criticalResolved: !!s.criticalResolved,
+    };
+  }
+
   // Chat text for a status reply (hydration / nutrition / medication ops from the chatbot).
   function statusReplyText(raw) {
     if (typeof raw.answer === "string" && raw.answer) return "Status: " + raw.answer;
@@ -492,6 +507,9 @@
     sendBtn.disabled = s.busy;
     input.placeholder = s.exchanges === 0 ? PLACEHOLDER_FIRST[mode] : PLACEHOLDER_UPDATE;
     newSessionBtn.disabled = s.exchanges === 0 && s.messages.length === 0;
+    // The resolve button appears only while this session is Critical and not yet resolved.
+    resolveBtn.hidden = !(s.previousUrgency === "Critical" && !s.criticalResolved);
+    resolveBtn.disabled = s.busy;
   }
 
   function renderSession() {
@@ -527,6 +545,64 @@
     input.focus();
   });
 
+  // "Situation resolved": the ONLY action that clears the Critical floor for this
+  // session. It tells the server explicitly; the server records it, stops flooring
+  // later replies and says so in its reply. A new session also starts unfloored.
+  resolveBtn.addEventListener("click", async () => {
+    const s = current();
+    if (s.busy || s.previousUrgency !== "Critical" || s.criticalResolved) return;
+    const reqMode = mode;
+    const userEntry = { role: "user", text: "The situation is resolved." };
+    const pending = { kind: "agent", text: "Marking the situation resolved...", pending: true };
+    s.busy = true;
+    s.messages.push({ kind: "user", text: "The situation is resolved." }, pending);
+    renderSession();
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "The situation is resolved: everyone is safe and emergency services are no longer needed.",
+          mode: reqMode,
+          clientId: window.SGAppSync ? window.SGAppSync.clientId() : null,
+          sessionId: s.id,
+          location: window.SGMapUI ? window.SGMapUI.getLocation() : null,
+          history: s.history,
+          previousUrgency: s.previousUrgency,
+          ...sessionContext(s),
+          criticalResolved: true,
+        }),
+      });
+      if (!res.ok) throw new Error("Request failed (" + res.status + ")");
+      const data = cleanResult(await res.json());
+      if (!data) throw new Error("The server sent a reply the app could not read");
+      if (sessions[reqMode] !== s) return; // chat cleared or switched while waiting
+      s.criticalResolved = true;
+      s.history = [...s.history, userEntry, { role: "assistant", text: digest(data) }].slice(-MAX_HISTORY);
+      s.previousUrgency = data.urgency;
+      s.exchanges += 1;
+      s.last = data;
+      s.lastError = "";
+      pending.kind = "agent";
+      pending.text = bubbleText(data);
+      delete pending.pending;
+    } catch (err) {
+      if (sessions[reqMode] !== s) return;
+      pending.kind = "error";
+      pending.text = "Could not mark the situation resolved: " + err.message;
+      delete pending.pending;
+    } finally {
+      if (sessions[reqMode] === s) {
+        s.busy = false;
+        saveSession(reqMode);
+        if (mode === reqMode) {
+          renderSession();
+          input.focus();
+        }
+      }
+    }
+  });
+
   document.addEventListener("sg:inventory", updateStats);
   document.addEventListener("sg:status", updateStats);
 
@@ -552,6 +628,7 @@
           location: window.SGMapUI ? window.SGMapUI.getLocation() : null,
           history: priorHistory,
           previousUrgency: priorUrgency,
+          ...sessionContext(s),
         }),
       });
       if (!res.ok) return;
@@ -641,6 +718,7 @@
           location: window.SGMapUI ? window.SGMapUI.getLocation() : null,
           history: s.history,
           previousUrgency: s.previousUrgency,
+          ...sessionContext(s),
         }),
       });
       if (!res.ok) {

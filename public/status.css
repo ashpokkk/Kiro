@@ -277,3 +277,37 @@
   .sc { grid-template-columns: 46px 1fr auto; }
   .sc-emoji { font-size: 2.2rem; }
 }
+/* ===== TACTICAL CALM — Status cards polish (safe, no JS change) ===== */
+.sc {
+  background: linear-gradient(180deg, #1E293B 0%, #172033 100%) !important;
+  border: 1px solid #334155 !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25) !important;
+  transition: transform .25s ease, box-shadow .25s ease !important;
+}
+.sc:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,0.35) !important; }
+
+.sc-emoji {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 1.6rem;
+  background: rgba(20,184,166,0.12); border: 1px solid rgba(20,184,166,0.25);
+}
+.sc-header { color:#F8FAFC !important; font-weight:600; letter-spacing:.02em; }
+.sc-value { font-size:1.5rem !important; font-weight:700; color:#F8FAFC !important; font-variant-numeric:tabular-nums; }
+
+/* premium progress bar (gradient + glow) */
+.sc-bar { height:10px !important; border-radius:9999px !important; background:#0F172A !important; overflow:hidden !important; }
+.sc-bar-fill { background:linear-gradient(90deg,#14B8A6,#5dffb4) !important; border-radius:9999px !important; box-shadow:0 0 12px rgba(20,184,166,.5) !important; transition:width .5s ease !important; }
+.sc-bar-fill.bar-orange { background:linear-gradient(90deg,#F59E0B,#FCD34D) !important; box-shadow:0 0 12px rgba(245,158,11,.45) !important; }
+.sc-bar-fill.bar-green  { background:linear-gradient(90deg,#10B981,#6ee7b7) !important; box-shadow:0 0 12px rgba(16,185,129,.45) !important; }
+
+/* pill buttons */
+.sc-btn, .sc-submit, .secondary-btn {
+  border-radius:9999px !important; border:1px solid #334155 !important;
+  background:rgba(20,184,166,.12) !important; color:#5dffb4 !important;
+  padding:8px 18px !important; font-weight:600 !important; cursor:pointer;
+  transition:all .2s ease !important;
+}
+.sc-btn:hover, .sc-submit:hover { background:#14B8A6 !important; color:#0F172A !important; }
+.sc-chip { background:#0F172A !important; border:1px solid #334155 !important; border-radius:12px !important; }

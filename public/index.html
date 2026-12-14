@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="map.css" />
   <link rel="stylesheet" href="status.css" />
-  <link rel="stylesheet" href="call-bar.css" />
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
 </head>
 <body class="theme-field-ops">
@@ -142,6 +141,7 @@
               <p id="session-info" class="panel-note">No session yet.</p>
               <div id="situation-content"><p class="placeholder">Your situation summary, threats, and open questions appear here.</p></div>
               <button type="button" id="new-session-btn" class="secondary-btn" disabled>New session</button>
+              <button type="button" id="resolve-btn" class="secondary-btn" hidden>Situation resolved</button>
             </section>
             <section class="card" id="plan-panel" aria-live="polite">
               <h2 class="card-title" data-t-general="Action plan" data-t-apocalypse="Survival protocol">Action plan</h2>
@@ -366,7 +366,6 @@
 
   <script src="regions.js"></script>
   <script src="safety-core.js"></script>
-  <script src="call-button.js"></script>
   <script src="dom.js"></script>
   <script src="gauge.js"></script>
   <script src="tabs.js"></script>
@@ -385,5 +384,99 @@
   <script src="app.js"></script>
   <script src="status-ui.js"></script>
   <script src="knowledge-ui.js"></script>
+
+  <!-- NEW: Tactical Calm Floating Action Button (FAB) -->
+ <a
+  href="tel:1122"
+  id="emergency-fab"
+  aria-label="Call Emergency Support"
+  class="emergency-fab"
+>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+  </svg>
+  <span class="fab-pulse" aria-hidden="true"></span>
+  <!-- NEW TOOLTIP -->
+  <span class="fab-tooltip">Call Emergency Services</span>
+</a>
+
+<style>
+  /* Base FAB Styles */
+  .emergency-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: #F59E0B; /* Muted Amber */
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3), 0 4px 6px -2px rgba(0,0,0,0.15);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+  .emergency-fab:hover {
+    background-color: #D97706;
+    transform: translateY(-2px);
+  }
+  .emergency-fab:focus-visible {
+    outline: 3px solid #FCD34D;
+    outline-offset: 2px;
+  }
+  .emergency-fab svg {
+    width: 24px;
+    height: 24px;
+  }
+  
+  /* Pulse Animation */
+  .fab-pulse {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    border-radius: 50%;
+    background-color: #F59E0B;
+    z-index: -1;
+    animation: fab-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @keyframes fab-ping {
+    75%, 100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  /* NEW: Sleek Hover Tooltip */
+  .fab-tooltip {
+    position: absolute;
+    bottom: 70px; /* Sits just above the button */
+    right: 0;
+    background-color: #1E293B; /* Matches your card background */
+    color: #F8FAFC;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.4);
+    border: 1px solid #334155;
+    pointer-events: none; /* Prevents tooltip from blocking clicks */
+  }
+  /* Show tooltip on hover */
+  .emergency-fab:hover .fab-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  /* Accessibility: Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .fab-pulse { animation: none; }
+    .emergency-fab, .fab-tooltip { transition: none; }
+  }
+</style>
 </body>
 </html>
