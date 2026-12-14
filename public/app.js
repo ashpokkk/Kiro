@@ -394,7 +394,12 @@
   // A short digest of a reply, sent back as session context.
   function digest(data) {
     const actions = data.plan.do.slice(0, 3).join("; ");
-    return (data.urgency + ". " + data.assessment + (actions ? " Actions: " + actions : "")).slice(0, 500);
+    const questions = data.questions.slice(0, 2).join(" ");
+    return (
+      data.urgency + ". " + data.assessment +
+      (actions ? " Actions: " + actions : "") +
+      (questions ? " Open questions: " + questions : "")
+    ).slice(0, 500);
   }
 
   // Chat text for a status reply (hydration / nutrition / medication ops from the chatbot).

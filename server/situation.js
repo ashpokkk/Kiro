@@ -221,9 +221,10 @@ function contextFor(record) {
 }
 
 // Recent turns for the AI prompt. Server-side memory replaces the browser's
-// copy when present; the browser's history is the fallback.
+// copy when present; the browser's history is the fallback. The full stored
+// conversation is sent, so a follow-up turn sees every earlier exchange.
 function recentTurns(record) {
-  return record.turns.slice(-6).map((t) => ({ role: t.role, text: t.text }));
+  return record.turns.slice(-MAX_TURNS).map((t) => ({ role: t.role, text: t.text }));
 }
 
 module.exports = {
