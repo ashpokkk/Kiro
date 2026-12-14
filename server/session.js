@@ -25,4 +25,24 @@ function sanitizeUrgency(input) {
   return LEVELS.find((l) => l.toLowerCase() === input.trim().toLowerCase()) || null;
 }
 
-module.exports = { sanitizeHistory, sanitizeUrgency, MAX_TURNS, MAX_USER_TEXT, MAX_ASSISTANT_TEXT };
+// A bounded list of short strings: open questions (3 x 200) or plan steps (8 x 200),
+// sent as their own structured fields instead of packed into a digest string.
+function sanitizeStringList(input, maxItems, maxLen) {
+  if (!Array.isArray(input)) return [];
+  const out = [];
+  for (const entry of input) {
+    if (typeof entry !== "string") continue;
+    const text = entry.trim().slice(0, maxLen);
+    if (text) out.push(text);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+const sanitizeQuestions = (input) => sanitizeStringList(input, 3, 200);
+const sanitizePlan = (input) => sanitizeStringList(input, 8, 200);
+
+module.exports = {
+  sanitizeHistory, sanitizeUrgency, sanitizeQuestions, sanitizePlan,
+  MAX_TURNS, MAX_USER_TEXT, MAX_ASSISTANT_TEXT,
+};

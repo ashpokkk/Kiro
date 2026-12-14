@@ -66,9 +66,10 @@ function historySaysCritical(history) {
 }
 
 // Server-side situation memory: assistant turns are reply digests of the same shape.
+// A session the user marked resolved no longer floors later replies.
 function situationSaysCritical(sit) {
+  if (!sit || sit.resolvedCritical) return false;
   return (
-    !!sit &&
     Array.isArray(sit.turns) &&
     sit.turns.some((t) => t && t.role === "assistant" && CRITICAL_DIGEST_RE.test(String(t.text || "")))
   );
@@ -94,17 +95,65 @@ function enforceCriticalFloor(result, sessionCritical) {
   return out;
 }
 
+// The resolve marker is carried on every later request too, so the reply says plainly
+// that the floor was cleared, and only this marker can say it.
+function withResolvedNote(result, session) {
+  if (!session || !session.resolved) return result;
+  const changes = Array.isArray(result.changes) ? result.changes : [];
+  return {
+    ...result,
+    changes: [
+      "You marked this situation resolved: the Critical floor is cleared for this session; urgency is reassessed from now on.",
+      ...changes,
+    ].slice(0, MAX_ITEMS),
+  };
+}
+
 // ── "Have you contacted emergency services?" ──────────────────────────────────
-// Short answers that mean the call has NOT happened yet. In a Critical session they keep
-// the emergency standing; they are never read as an improvement or a downgrade.
+// Short answers that mean the call has NOT happened yet: English, Roman Urdu and Urdu.
+// In a Critical session they keep the emergency standing; they are never read as an
+// improvement or a downgrade.
 function isPendingCallAnswer(message) {
   const text = normalizeText(message).toLowerCase();
   if (!text || text.length > 120) return false;
-  if (/^(?:no|nope|nah|not yet|no,? not yet|not yet called|haven'?t|have not|hasn'?t|has not)[\s,.!?]*$/.test(text)) return true;
+  if (
+    /^(?:no|nope|nah|not yet|no,? not yet|not yet called|haven'?t|have not|hasn'?t|has not|nahi|nahin|abhi nahi|abhi tak nahi|j?i nahi)[\s,.!?]*$/i.test(text)
+  ) {
+    return true;
+  }
+  // Roman Urdu and Urdu negatives: standalone "nahi", "abhi nahi", "نہیں", "ابھی نہیں".
+  if (/نہیں/.test(text)) return true;
+  if (/\bnah?i\b/.test(text) && !/\b(?:haan|yes|ok|theek|kar li|karli)\b/.test(text)) return true;
+  if (/\babhi\b/.test(text) && (/\bnah?i\b/.test(text) || /نہیں/.test(text))) return true;
   if (/\bnot yet\b/.test(text)) return true;
   if (/\b(?:have|has)n'?t\b[^.!?]{0,60}\b(?:called|contacted|phoned|reached|spoken|talked|yet|them|emergency|services|ambulance|police|dispatcher)\b/.test(text)) return true;
   if (/\b(?:no one|nobody|none of us)\b[^.!?]{0,40}\b(?:has|have)\b/.test(text)) return true;
   return false;
+}
+
+// The pending-call branch only answers the emergency-services question. Any other open
+// question ("Are they breathing?") is ordinary conversation and goes to the normal flow.
+const EMERGENCY_QUESTION_RE =
+  /emergency services|emergency number|contact (?:local )?emergency|called (?:emergency|an ambulance|the dispatcher|for help)|reach(?:ed)? (?:emergency|help|a dispatcher|anyone)/i;
+
+// The most recent open question, from the structured fields: the server-side situation
+// record first, then the request's own structured fields. Undefined means a legacy
+// session with no structured question information at all.
+function lastOpenQuestion(sit, input) {
+  const fromSituation = sit ? situation.lastReplyFields(sit) : null;
+  if (fromSituation) {
+    return fromSituation.questions.length ? fromSituation.questions[fromSituation.questions.length - 1] : "";
+  }
+  if (Array.isArray(input.openQuestions)) {
+    return input.openQuestions.length ? input.openQuestions[input.openQuestions.length - 1] : "";
+  }
+  return undefined;
+}
+
+function pendingCallApplies(session, message, question) {
+  if (!session.critical || !isPendingCallAnswer(message)) return false;
+  if (question === undefined) return true; // legacy session: the emergency question cannot be ruled out
+  return EMERGENCY_QUESTION_RE.test(String(question));
 }
 
 // Deterministic reply for such an answer in a Critical session: no AI call, no downgrade.
@@ -138,15 +187,79 @@ function pendingCallReply(mode) {
   };
 }
 
+// ── Medical grounding ─────────────────────────────────────────────────────────
+// Every medical step in an AI reply must be supported by a retrieved knowledge-base
+// passage (whose sources are attached). Steps that look medical but match no passage are
+// dropped. When nothing relevant was retrieved, the reply says so, keeps the call-for-help
+// line first and falls back to the reviewed general protocol instead of inventing care.
+const MEDICAL_STEP_RE =
+  /\b(cpr|bandag\w*|dressing|gauze|tourniquet|wound|bleed\w*|blood|splint|immobilis\w*|immobiliz\w*|chok\w*|heimlich|thrust|recovery position|pulse|breath\w*|unconscious|medicin\w*|medication|dose|dosage|pill|tablet|insulin|glucose|burn\w*|ice|elevate|press firmly|mg|ml)\b/i;
+
+// A step counts as grounded when it (or a 5-word run of it) appears in the retrieved
+// reference text, so a lightly rephrased passage still passes and an invented one does not.
+function stepIsGrounded(step, groundedText) {
+  const words = normalizeText(step).toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return false;
+  if (groundedText.includes(words.join(" "))) return true;
+  if (words.length < 5) return false;
+  for (let i = 0; i + 5 <= words.length; i++) {
+    if (groundedText.includes(words.slice(i, i + 5).join(" "))) return true;
+  }
+  return false;
+}
+
+function enforceMedicalGrounding(result, topics, sufficient) {
+  if (!result || result.origin !== "ai") return result;
+  const groundedText = normalizeText(knowledge.groundingFor(topics, { sufficient: sufficient !== false })).toLowerCase();
+  const steps = result.plan && Array.isArray(result.plan.do) ? result.plan.do : [];
+  const kept = [];
+  let droppedMedical = 0;
+  for (const step of steps) {
+    if (!MEDICAL_STEP_RE.test(step) || stepIsGrounded(step, groundedText)) kept.push(step);
+    else droppedMedical += 1;
+  }
+  if (!droppedMedical) return result;
+
+  const out = { ...result, plan: { ...result.plan } };
+  // Nothing relevant was retrieved, or no medical step survived grounding: say so, keep
+  // the call-for-help line first and fall back to the reviewed general protocol.
+  if (!topics.length || !kept.length) {
+    out.plan.do = [
+      callFirstText(),
+      "Keep the person still, warm and calm, and stay with them.",
+      "Do not give food or drink unless a professional tells you to.",
+      ...kept,
+    ].slice(0, MAX_ITEMS);
+    out.assessment =
+      "No reviewed medical passage matched this message, so no specific medical steps are given; this is general safety guidance only. " +
+      out.assessment;
+    out.sources = [];
+  } else {
+    out.plan.do = kept.slice(0, MAX_ITEMS);
+    out.assessment =
+      "Some model-proposed medical steps were left out because no reviewed passage supported them; the kept steps are covered by the listed sources. " +
+      out.assessment;
+  }
+  const changes = Array.isArray(out.changes) ? out.changes : [];
+  out.changes = ["Medical steps are kept only when a reviewed knowledge-base passage supports them.", ...changes].slice(0, MAX_ITEMS);
+  return out;
+}
+
 // Curated knowledge-base topics related to this session. Their sources, and only theirs,
 // are returned as `sources`. Returns a function that completes a reply.
 function makeFinish(message, history, previousUrgency, session) {
   const earlierText = history.filter((h) => h.role === "user").map((h) => h.text).join("\n");
   const { topics, sufficient } = knowledge.retrieve(message, earlierText);
   const finish = (result) =>
-    withUrgencyChange(
-      enforceCriticalFloor({ threats: [], ...result, sources: knowledge.sourcesFor(topics) }, session && session.critical),
-      previousUrgency
+    withResolvedNote(
+      withUrgencyChange(
+        enforceCriticalFloor(
+          enforceMedicalGrounding({ threats: [], ...result, sources: knowledge.sourcesFor(topics) }, topics, sufficient),
+          session && session.critical
+        ),
+        previousUrgency
+      ),
+      session
     );
   return { finish, topics, sufficient };
 }
@@ -168,9 +281,17 @@ function safetyCheck(message, mode) {
 
 // Safety reply only, with no AI call and no fallback. Used when a client is over the rate
 // limit, so an emergency message still gets its instructions. Returns null if no match.
-function safetyReply({ message, mode, history = [], previousUrgency = null }) {
-  const session = { critical: previousUrgency === "Critical" || historySaysCritical(history) };
-  if (session.critical && isPendingCallAnswer(message)) {
+function safetyReply({ message, mode, history = [], previousUrgency = null, openQuestions, criticalResolved }) {
+  const session = {
+    critical: !criticalResolved && (previousUrgency === "Critical" || historySaysCritical(history)),
+    resolved: !!criticalResolved,
+  };
+  const question = Array.isArray(openQuestions)
+    ? openQuestions.length
+      ? openQuestions[openQuestions.length - 1]
+      : ""
+    : undefined;
+  if (pendingCallApplies(session, message, question)) {
     return makeFinish(message, history, previousUrgency, session).finish(pendingCallReply(mode));
   }
   const safety = safetyCheck(message, mode);
@@ -184,8 +305,12 @@ function safetyReply({ message, mode, history = [], previousUrgency = null }) {
 async function runAgent(input) {
   const { message, mode, history = [], previousUrgency = null } = input;
   // Critical-session floor: true once this session (browser history, previous urgency or
-  // server-side situation memory) has reached Critical. Read live by makeFinish's finish.
-  const session = { critical: previousUrgency === "Critical" || historySaysCritical(history) };
+  // server-side situation memory) has reached Critical, and only the user's resolve
+  // marker can switch it off for this session. Read live by makeFinish's finish.
+  const session = {
+    critical: !input.criticalResolved && (previousUrgency === "Critical" || historySaysCritical(history)),
+    resolved: !!input.criticalResolved,
+  };
   const { finish, topics, sufficient } = makeFinish(message, history, previousUrgency, session);
 
   // Authoritative application data: when the request carries a valid client
@@ -220,11 +345,23 @@ async function runAgent(input) {
     try {
       sit = await situation.load(input.sessionId, mode);
       if (sit.turns.length) promptHistory = situation.recentTurns(sit);
-      if (situationSaysCritical(sit)) session.critical = true;
+      if (input.criticalResolved) sit.resolvedCritical = true; // the only thing that clears the server-side floor
+      else if (situationSaysCritical(sit)) session.critical = true;
     } catch (err) {
       console.error("situation load failed:", err.message);
     }
   }
+
+  // Structured follow-up context: the last reply's open questions and plan steps, as
+  // fields. The server-side record is authoritative; the request's fields are the
+  // fallback for sessions without server memory.
+  const lastFields = sit ? situation.lastReplyFields(sit) : null;
+  const openQuestions = lastFields
+    ? lastFields.questions
+    : Array.isArray(input.openQuestions)
+    ? input.openQuestions
+    : [];
+  const currentPlan = lastFields ? lastFields.plan : Array.isArray(input.currentPlan) ? input.currentPlan : [];
 
   // The situation turn is recorded at the end of the reply, whatever path took it.
   const finishTurn = async (result) => {
@@ -232,7 +369,8 @@ async function runAgent(input) {
       try {
         // The digest is the assistant turn the next prompt sees. It carries the urgency,
         // the assessment, the current top plan steps and the open questions, so a
-        // follow-up ("not yet") is answered with the full earlier context.
+        // follow-up ("not yet") is answered with the full earlier context. The open
+        // questions and plan steps are ALSO stored as structured turn fields.
         const reply = result || {};
         // Bounded so all four parts survive the cap: urgency, assessment, top plan steps
         // and the open questions (the emergency-services question a follow-up answers).
@@ -250,7 +388,13 @@ async function runAgent(input) {
           .filter(Boolean)
           .join(" ")
           .slice(0, 400);
-        sit = situation.applyTurn(sit, { message, mode, replyDigest: digest });
+        sit = situation.applyTurn(sit, {
+          message,
+          mode,
+          replyDigest: digest,
+          questions: Array.isArray(reply.questions) ? reply.questions : [],
+          planDo: reply.plan && Array.isArray(reply.plan.do) ? reply.plan.do : [],
+        });
         await situation.save(sit);
       } catch (err) {
         console.error("situation save failed:", err.message);
@@ -269,9 +413,10 @@ async function runAgent(input) {
   const safety = safetyCheck(message, mode);
   if (safety) return finishTurn(finish(safety));
 
-  // "Not yet" / "no" / "haven't" after a Critical reply: the call is still pending, so the
-  // emergency stands. Answered deterministically, before any tool or AI path.
-  if (session.critical && isPendingCallAnswer(message)) {
+  // "Not yet" / "no" / "haven't" / "abhi nahi" answering the emergency-services question
+  // in a Critical session: the call is still pending, so the emergency stands. Answered
+  // deterministically, before any tool or AI path.
+  if (pendingCallApplies(session, message, lastOpenQuestion(sit, input))) {
     return finishTurn(finish(pendingCallReply(mode)));
   }
 
@@ -353,6 +498,8 @@ async function runAgent(input) {
           topics,
           sufficient,
           inventory: toolInventory,
+          openQuestions,
+          currentPlan,
         });
         if (composed) {
           usage.logTurn({ origin: "ai", tasks: composed.tasks || 1, latencyMs: Date.now() - startedTurn }).catch(() => {});

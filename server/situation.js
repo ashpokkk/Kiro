@@ -42,8 +42,9 @@ function emptyRecord(sessionId, mode) {
     sessionId,
     mode,
     facts: [],   // [{ id, key, value, status, source, ts, supersededAt? }]
-    turns: [],   // [{ role, text }] recent turns, oldest first
+    turns: [],   // [{ role, text, questions?, plan? }] recent turns, oldest first
     lines: [],   // one short line per turn, for the compact summary
+    resolvedCritical: false, // set when the user marks the situation resolved
     createdAt: new Date().toISOString(),
   };
 }
@@ -60,6 +61,7 @@ async function load(sessionId, mode) {
     facts: raw.facts.slice(-MAX_FACTS),
     turns: Array.isArray(raw.turns) ? raw.turns.slice(-MAX_TURNS) : [],
     lines: Array.isArray(raw.lines) ? raw.lines.slice(-MAX_SUMMARY_LINES) : [],
+    resolvedCritical: !!raw.resolvedCritical,
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : new Date().toISOString(),
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : "",
     expiresAt: Number(raw.expiresAt) || 0,
@@ -186,10 +188,19 @@ function extract(message, mode) {
 
 // ── Turn application ─────────────────────────────────────────────────────────
 // Records the user message + reply digest, merges extracted facts, applies
-// resolutions. Returns the updated record.
-function applyTurn(record, { message, replyDigest, mode }) {
+// resolutions. The assistant turn also carries the reply's open questions and
+// plan steps as structured fields, so later turns read them without parsing
+// the digest string. Returns the updated record.
+function applyTurn(record, { message, replyDigest, mode, questions = [], planDo = [] }) {
   let next = { ...record, turns: [...record.turns, { role: "user", text: String(message || "").slice(0, 2000) }] };
-  if (replyDigest) next.turns.push({ role: "assistant", text: String(replyDigest).slice(0, 400) });
+  if (replyDigest) {
+    next.turns.push({
+      role: "assistant",
+      text: String(replyDigest).slice(0, 400),
+      questions: (Array.isArray(questions) ? questions : []).slice(0, 3).map((q) => String(q).slice(0, 200)),
+      plan: (Array.isArray(planDo) ? planDo : []).slice(0, 8).map((s) => String(s).slice(0, 200)),
+    });
+  }
   next.turns = next.turns.slice(-MAX_TURNS);
 
   const line = String(message || "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -227,6 +238,24 @@ function recentTurns(record) {
   return record.turns.slice(-MAX_TURNS).map((t) => ({ role: t.role, text: t.text }));
 }
 
+// Open questions and plan steps of the most recent assistant reply, as stored
+// structured fields. Returns null when the newest assistant turn predates the
+// structured fields (legacy digest-only session) or when there is none.
+function lastReplyFields(record) {
+  if (!record || !Array.isArray(record.turns)) return null;
+  for (let i = record.turns.length - 1; i >= 0; i--) {
+    const t = record.turns[i];
+    if (t && t.role === "assistant") {
+      if (!Array.isArray(t.questions)) return null; // legacy digest-only turn
+      return {
+        questions: t.questions.slice(0, 3),
+        plan: Array.isArray(t.plan) ? t.plan.slice(0, 8) : [],
+      };
+    }
+  }
+  return null;
+}
+
 module.exports = {
   isValidSessionId,
   load,
@@ -234,6 +263,7 @@ module.exports = {
   applyTurn,
   contextFor,
   recentTurns,
+  lastReplyFields,
   activeFacts,
   extract,
   upsertFact,

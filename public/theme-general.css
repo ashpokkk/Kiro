@@ -139,6 +139,7 @@ body.theme-field-ops .kb-title { color: var(--text); font-size: 1.4rem; }
   body.theme-field-ops .tab { min-height: 62px; }
   body.theme-field-ops .tab[aria-selected="true"] .tab-icon { color: var(--accent); }
 }
+<<<<<<< HEAD
 /* =========================================
    TACTICAL CALM UI UPGRADE (Survival Guide)
    ========================================= */
@@ -318,3 +319,142 @@ body.theme-field-ops {
 .stat { min-height: 150px !important; display: flex; flex-direction: column; justify-content: center; }
 .stat-value { color: #F8FAFC !important; }
 .badge { border-radius: 9999px !important; padding: 6px 18px !important; font-weight: 700 !important; letter-spacing: 0.04em; }
+=======
+
+/* ==========================================================================
+   TACTICAL CALM — UI rescue tokens (General Survival theme only).
+   Restyle-only: no content, routes, data, or phone numbers touched.
+   Scoped to body.theme-field-ops so the Apocalypse theme is unaffected.
+   ========================================================================== */
+
+/* Page background: deep slate */
+body.theme-field-ops {
+  --tc-bg: #0F172A;            /* page background */
+  --tc-surface: #1E293B;       /* card / surface */
+  --tc-border: #334155;        /* hairline borders */
+  --tc-heading: #F8FAFC;       /* heading text */
+  --tc-body: #94A3B8;          /* body text */
+  --tc-teal: #14B8A6;          /* primary accent */
+  --tc-amber: #F59E0B;         /* warning accent */
+  --tc-radius: 12px;
+  background-color: #0F172A;
+  color: #94A3B8;
+  font-size: 16px;             /* min body size */
+  line-height: 1.6;            /* relaxed leading */
+}
+
+/* Headings */
+body.theme-field-ops h1,
+body.theme-field-ops h2,
+body.theme-field-ops h3,
+body.theme-field-ops .card-title,
+body.theme-field-ops .title-text {
+  color: #F8FAFC;
+}
+
+/* Premium card surfaces */
+body.theme-field-ops .card,
+body.theme-field-ops .panel,
+body.theme-field-ops .stat-card,
+body.theme-field-ops .kb-topic-card,
+body.theme-field-ops .kb-detail {
+  background: #1E293B;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Primary accent: teal links / active states */
+body.theme-field-ops a {
+  color: #14B8A6;
+}
+body.theme-field-ops a:hover,
+body.theme-field-ops a:focus-visible {
+  color: #2DD4BF;
+}
+
+/* Inputs: dark surface, 12px radius */
+body.theme-field-ops input[type="search"],
+body.theme-field-ops input[type="text"],
+body.theme-field-ops input[type="number"],
+body.theme-field-ops select,
+body.theme-field-ops textarea {
+  background: #1E293B;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  color: #F8FAFC;
+  transition: border-color 300ms ease, box-shadow 300ms ease;
+}
+
+/* Search bar: teal glow */
+body.theme-field-ops .kb-search,
+body.theme-field-ops #kb-search,
+body.theme-field-ops #chat-input {
+  border-color: rgba(20, 184, 166, 0.45);
+  box-shadow: 0 0 10px rgba(20, 184, 166, 0.18);
+}
+body.theme-field-ops .kb-search:focus,
+body.theme-field-ops #kb-search:focus,
+body.theme-field-ops #chat-input:focus,
+body.theme-field-ops input:focus,
+body.theme-field-ops select:focus,
+body.theme-field-ops textarea:focus {
+  outline: none;
+  border-color: #14B8A6;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25), 0 0 16px rgba(20, 184, 166, 0.4);
+}
+
+/* Topic cards: hover lift + teal border */
+body.theme-field-ops .kb-topic-card {
+  padding: 16px;
+  transition: transform 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+}
+body.theme-field-ops .kb-topic-card:hover {
+  transform: translateY(-4px);
+  border-color: #14B8A6;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Category filter chips as pills */
+body.theme-field-ops .chip {
+  border-radius: 9999px;
+  border: 1px solid #334155;
+  background: transparent;
+  color: #94A3B8;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease;
+}
+body.theme-field-ops .chip:hover {
+  border-color: #14B8A6;
+}
+body.theme-field-ops .chip.active {
+  background: #14B8A6;
+  border-color: #14B8A6;
+  color: #FFFFFF;
+}
+
+/* Important warnings block: faint amber + amber left border */
+body.theme-field-ops .kb-warnings {
+  background: rgba(245, 158, 11, 0.10);
+  border-left: 4px solid #F59E0B;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #FBBF24;
+}
+
+/* Shared 12px radius language for buttons */
+body.theme-field-ops button {
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-field-ops *,
+  body.theme-field-ops *::before,
+  body.theme-field-ops *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+>>>>>>> 5d07d77fbc8dfdfce46e038849708f951b3e2364

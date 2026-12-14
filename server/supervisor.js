@@ -53,6 +53,11 @@ function historyText(history) {
   return JSON.stringify(history);
 }
 
+function listText(list) {
+  if (!Array.isArray(list) || list.length === 0) return "none recorded";
+  return list.map((s) => "- " + String(s)).join("\n");
+}
+
 function referenceFor(topics, { sufficient, medical }) {
   const filtered = topics.filter((t) =>
     medical ? MEDICAL_GROUPS.has(t.group || "") : true
@@ -131,6 +136,10 @@ async function orchestrate(ctx) {
   const situationContext = ctx.situation ? require("./situation").contextFor(ctx.situation) : "";
   const historyStr = historyText(ctx.history);
   const invText = inventoryText(ctx.inventory);
+  // Structured context from the last reply: its open questions and its plan steps,
+  // sent to the specialists as their own fields, never parsed out of a digest.
+  const questionsText = listText(ctx.openQuestions);
+  const planText = listText(ctx.currentPlan);
 
   const run = async (task) => {
     const ref = referenceFor(ctx.topics, {
@@ -144,6 +153,8 @@ async function orchestrate(ctx) {
       inventoryText: invText,
       situationContext,
       historyText: historyStr,
+      openQuestionsText: questionsText,
+      currentPlanText: planText,
       referenceMaterial: ref,
     });
   };

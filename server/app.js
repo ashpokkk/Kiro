@@ -3,7 +3,7 @@ const path = require("path");
 const express = require("express");
 const { runAgent, safetyReply } = require("./agent");
 const { sanitizeInventory } = require("./inventory");
-const { sanitizeHistory, sanitizeUrgency } = require("./session");
+const { sanitizeHistory, sanitizeUrgency, sanitizeQuestions, sanitizePlan } = require("./session");
 const { createRateLimiter, envInt } = require("./ratelimit");
 const knowledge = require("./knowledge");
 const nearby = require("./nearby");
@@ -206,7 +206,10 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
   });
 
   app.post("/api/chat", express.json({ limit: MAX_BODY }), async (req, res) => {
-    const { message, mode, inventory, history, previousUrgency, status, markers, clientId, location, sessionId } = req.body || {};
+    const {
+      message, mode, inventory, history, previousUrgency, status, markers, clientId, location, sessionId,
+      openQuestions, currentPlan, criticalResolved,
+    } = req.body || {};
 
     // Every chat request counts, valid or not. The client IP is used only as a key here and
     // is never logged. A client already over its own limit does not use up the site-wide
@@ -222,6 +225,8 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
           mode,
           history: sanitizeHistory(history),
           previousUrgency: sanitizeUrgency(previousUrgency),
+          openQuestions: sanitizeQuestions(openQuestions),
+          criticalResolved: criticalResolved === true,
         });
         if (safety) return res.json(safety);
       }
@@ -252,6 +257,9 @@ function createApp({ limits = limitsFromEnv(), trustProxy = envInt("TRUST_PROXY"
         markers: sanitizeMarkers(markers),
         history: sanitizeHistory(history),
         previousUrgency: sanitizeUrgency(previousUrgency),
+        openQuestions: sanitizeQuestions(openQuestions),
+        currentPlan: sanitizePlan(currentPlan),
+        criticalResolved: criticalResolved === true,
       });
       res.json(result);
     } catch (err) {

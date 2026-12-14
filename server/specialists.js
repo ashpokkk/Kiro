@@ -94,6 +94,8 @@ async function runSpecialist(kind, ctx) {
     `Previous urgency: ${ctx.previousUrgency || "none"}\n` +
     (ctx.situationContext ? `Situation context:\n${ctx.situationContext}\n` : "") +
     `Session history: ${ctx.historyText}\n` +
+    `Open questions from the last reply:\n${ctx.openQuestionsText || "none recorded"}\n` +
+    `Current plan steps:\n${ctx.currentPlanText || "none recorded"}\n` +
     `Reference material:\n${ctx.referenceMaterial}\n` +
     `User message: ${JSON.stringify(ctx.message)}`;
 
