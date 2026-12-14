@@ -1,0 +1,31 @@
+/* Always-visible emergency call button (see call-button.js). High contrast, large target,
+   fixed to the bottom edge so one thumb reaches it. Sits above the map and all effects. */
+.call-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #b3000c;
+  color: #ffffff;
+  font: 700 1.35rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  text-decoration: none;
+  text-align: center;
+  border-top: 3px solid #ffffff;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
+  -webkit-tap-highlight-color: transparent;
+}
+.call-bar:hover,
+.call-bar:focus-visible { background: #8f000a; }
+.call-bar:focus-visible { outline: 4px solid #ffffff; outline-offset: -8px; }
+.call-bar:active { background: #6e0008; }
+.call-bar-icon { font-size: 1.7rem; line-height: 1; }
+
+/* Keep the last content clear of the fixed button. */
+body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }

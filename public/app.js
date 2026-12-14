@@ -525,6 +525,45 @@
   document.addEventListener("sg:inventory", updateStats);
   document.addEventListener("sg:status", updateStats);
 
+  // How long a follow-up server call may take after an on-device safety reply.
+  const ENRICH_TIMEOUT_MS = 8000;
+
+  // Best-effort follow-up after an on-device safety reply: asks the server about the same
+  // message, so it can add sources (or the weapon notice). A slow, asleep or offline
+  // server is ignored: the on-device reply stands. Only another safety reply may replace it.
+  async function enrichFromServer(s, reqMode, message, priorHistory, priorUrgency, pending, localData) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ENRICH_TIMEOUT_MS);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctl.signal,
+        body: JSON.stringify({
+          message,
+          mode: reqMode,
+          clientId: window.SGAppSync ? window.SGAppSync.clientId() : null,
+          sessionId: s.id,
+          location: window.SGMapUI ? window.SGMapUI.getLocation() : null,
+          history: priorHistory,
+          previousUrgency: priorUrgency,
+        }),
+      });
+      if (!res.ok) return;
+      const data = cleanResult(await res.json());
+      if (!data || data.origin !== "safety-precheck") return;
+      if (sessions[reqMode] !== s || s.last !== localData) return; // chat cleared or moved on
+      s.last = data;
+      pending.text = bubbleText(data);
+      saveSession(reqMode);
+      if (mode === reqMode) renderSession();
+    } catch (_) {
+      /* offline or asleep: the on-device reply stands */
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const message = input.value.trim();
@@ -534,6 +573,41 @@
     const reqMode = mode;
     const userEntry = { role: "user", text: message };
     const pending = { kind: "agent", text: "Thinking...", pending: true };
+
+    // Instant on-device safety check: runs in the browser, needs no network and does not
+    // wait for the server to wake up. The server is asked afterwards, in the background.
+    let localData = null;
+    try {
+      const localRaw = window.SGSafety
+        ? window.SGSafety.precheck(message, reqMode, window.SGRegions ? window.SGRegions.contactText() : "")
+        : null;
+      localData = localRaw ? cleanResult(localRaw) : null;
+    } catch (_) {
+      localData = null; // never let the local check block the normal path
+    }
+    if (localData) {
+      const priorHistory = s.history;
+      const priorUrgency = s.previousUrgency;
+      s.messages.push({ kind: "user", text: message }, pending);
+      pending.kind = "agent";
+      pending.text = bubbleText(localData);
+      delete pending.pending;
+      s.history = [...s.history, userEntry, { role: "assistant", text: digest(localData) }].slice(-MAX_HISTORY);
+      s.previousUrgency = localData.urgency;
+      s.exchanges += 1;
+      s.last = localData;
+      s.lastError = "";
+      input.value = "";
+      saveSession(reqMode);
+      if (mode === reqMode) {
+        renderSession();
+        alertFlash();
+        input.focus();
+      }
+      enrichFromServer(s, reqMode, message, priorHistory, priorUrgency, pending, localData);
+      return;
+    }
+
     s.busy = true;
     s.messages.push({ kind: "user", text: message }, pending);
     input.value = "";
